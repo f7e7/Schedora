@@ -1,0 +1,78 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+.envrc
+.direnv/
+.netrc
+.npmrc.local
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Local databases, dumps, and university uploads
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.dump
+dump.sql
+*.dump.sql
+*.sql.gz
+*.sql.bak
+dumps/
+backups/
+uploads/
+*.xls
+*.xlsx
+*.xlsb
+*.xlsm
+*.ods
+
+# Logs and temporary files
+*.log
+logs/
+tmp/
+temp/
+*.swp
+*.swo
+
+# Python dependencies, builds, and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+htmlcov/
+.coverage
+.coverage.*
+
+# JavaScript dependencies, builds, and caches
+node_modules/
+.next/
+.nuxt/
+.svelte-kit/
+.turbo/
+.vite/
+*.tsbuildinfo
+
+# Generated outputs
+build/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
