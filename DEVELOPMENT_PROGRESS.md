@@ -62,3 +62,24 @@
     git merge-base --is-ancestor "$phase_commit" origin/main &&
     printf '%s\n' 'Push status: verified on origin/main'
   ```
+
+## Phase 03 — Academic Domain Model and Database Architecture
+
+- **Implementation status** — Normalized academic and scheduling persistence, domain services, and synthetic seed implemented.
+- **Completed features** — Added 83 tenant-scoped academic and scheduling tables, semester-aware relationships, row security, optimistic versions, audited immutable snapshot capture, and sealed schedule evidence. Implemented scoped offerings, qualified co-teaching and workload allocation, and draft placement and sealing services.
+- **Modified modules** — Added SQLAlchemy models, the scoped repository, domain rules, application services, synthetic seed CLI, and migration `20261203_02`. Added [domain model](DOMAIN_MODEL.md) and [database schema](DATABASE_SCHEMA.md) documentation and updated the architecture and README.
+- **Test results** — Passed 23 backend tests on Python 3.12 and PostgreSQL 16 in Compose, nine Vitest tests, and one Chromium end-to-end smoke. Ruff lint and formatting, mypy, ESLint, Prettier, TypeScript, frontend build, seed replay, and Alembic drift checks passed. Existing worker tests passed against the upgraded schema.
+- **Acceptance criteria status** — Phase 03 passed. Verified tenant- and semester-scoped foreign keys, row security with a restricted role and absent context, stale concurrent writes, qualification coverage, separate workload credits, snapshot replay and immutability, sealed placements, and blocked partial publication. A scratch PostgreSQL database verified migration from Phase 02, downgrade and re-upgrade, with existing job data preserved.
+- **Known limitations** — Privileged development database roles can bypass row security, while foreign keys continue to enforce tenant references. Production role integration, authenticated grants, recurrence expansion, solver execution, institutional workload evaluation, and workflow enforcement are planned separately.
+- **Remaining tasks** — Verify GitHub publication. Phase 04 requires a separately started phase.
+- **Commit hash and push status** — The following lookup prints the phase commit and verifies that `origin/main` contains it.
+
+  ```bash
+  phase_commit=$(git log -1 --format=%H --fixed-strings \
+    --grep='feat(phase-03): implement academic domain models' -- DEVELOPMENT_PROGRESS.md)
+  test -n "$phase_commit" &&
+    printf '%s\n' "$phase_commit" &&
+    git fetch origin &&
+    git merge-base --is-ancestor "$phase_commit" origin/main &&
+    printf '%s\n' 'Push status: verified on origin/main'
+  ```

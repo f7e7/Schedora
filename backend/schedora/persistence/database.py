@@ -1,5 +1,6 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
+from uuid import UUID
 
 from sqlalchemy import MetaData, create_engine, text
 from sqlalchemy.engine import Engine
@@ -12,9 +13,9 @@ class Base(DeclarativeBase):
     metadata = MetaData(
         naming_convention={
             "ix": "ix_%(column_0_label)s",
-            "uq": "uq_%(table_name)s_%(column_0_name)s",
+            "uq": "uq_%(table_name)s_%(column_0_N_name)s",
             "ck": "ck_%(table_name)s_%(constraint_name)s",
-            "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+            "fk": "fk_%(table_name)s_%(column_0_N_name)s_%(referred_table_name)s",
             "pk": "pk_%(table_name)s",
         }
     )
@@ -34,6 +35,19 @@ class Database:
     @contextmanager
     def transaction(self) -> Iterator[Session]:
         with self.sessions.begin() as session:
+            yield session
+
+    @contextmanager
+    def tenant_transaction(
+        self, tenant_id: UUID, *, repeatable_read: bool = False
+    ) -> Iterator[Session]:
+        with self.transaction() as session:
+            if repeatable_read:
+                session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+            session.execute(
+                text("SELECT set_config('schedora.tenant_id', :tenant_id, true)"),
+                {"tenant_id": str(tenant_id)},
+            )
             yield session
 
     def ping(self) -> None:

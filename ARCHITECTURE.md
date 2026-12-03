@@ -30,14 +30,14 @@ The backend application factory wires typed settings, the database, and dependen
 
 ## Domain ownership
 
-- **Identity and academic administration** · `domains/identity` owns tenant grants. `domains/academic` owns institutions, organizational scope, and teaching data. A university is the tenant boundary. Use trusted identity-derived context for requests and enforce tenant predicates and appropriately scoped relations in persistence. Full academic authorization and data schemas are later phases.
+- **Identity and academic administration** · `domains/identity` owns tenant grants. `domains/academic` owns institutions, organizational scope, and teaching data. A university is the tenant boundary. Use trusted identity-derived context for requests and enforce tenant predicates and appropriately scoped relations in persistence. The academic schema enforces tenant and semester scope. Authenticated grants are a later phase.
 - **Data interchange, calendar, and credits** · `domains/interchange` owns coordinated Excel import and export use cases using shared validation. `domains/calendar` owns dated occurrences and recurrence. `domains/workload` owns teaching requirements, credits, and workload calculations.
 - **Inference, compilation, and solving** · `domains/knowledge` owns typed rules, facts, and versioned evidence. `domains/constraints` compiles an immutable semester snapshot into explicit mathematical inputs. `domains/scheduling` solves with CP-SAT and records objective bounds and termination separately. Its public contracts use application-owned IDs and values.
 - **Validation and diagnostics** · `domains/validation` independently checks assignments against the pinned source snapshot, including completeness and contact time. It must own its evaluation and be callable without CP-SAT. `domains/diagnosis` derives model-backed conflict evidence.
 - **Schedule changes and alternatives** · `domains/recommendations` verifies candidate corrective actions and proves minimality when possible. `domains/partial` owns partial coverage and omissions. `domains/scenarios` isolates hypothetical inputs. `domains/repair` protects locked and elapsed occurrences and computes bounded edits.
 - **Delivery and governance** · `domains/reporting` handles integrations and revision-bound reporting. `domains/publication` owns approval and activation of independently validated revisions. `domains/notifications` owns audience selection and delivery state. `domains/audit` owns traceable governance evidence.
 
-Phase 02 establishes these package boundaries. The academic calendar package has explicit local-to-UTC conversion, and the knowledge package has a typed forward inference kernel. The other domain behavior is scheduled in the [roadmap](DEVELOPMENT_ROADMAP.md). A native CP-SAT smoke verifies installation.
+Phase 02 establishes these package boundaries. The academic calendar package has explicit local-to-UTC conversion, and the knowledge package has a typed forward inference kernel. Phase 03 adds the [academic domain model](DOMAIN_MODEL.md), [database schema](DATABASE_SCHEMA.md), and scoped academic and schedule repositories and services. A native CP-SAT smoke verifies installation. Later domain behavior is scheduled in the [roadmap](DEVELOPMENT_ROADMAP.md).
 
 ## Jobs and data integrity
 

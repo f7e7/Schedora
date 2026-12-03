@@ -12,6 +12,7 @@ from schedora.persistence.database import Base, Database
 class JobRow(Base):
     __tablename__ = "background_jobs"
     __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_background_jobs_tenant_id"),
         UniqueConstraint("tenant_id", "actor_id", "kind", "idempotency_key", name="uq_job_intent"),
         CheckConstraint(
             "status IN ('queued', 'running', 'succeeded', 'failed', 'cancelled')",

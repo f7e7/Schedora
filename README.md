@@ -30,6 +30,7 @@ Set `SCHEDORA_OTLP_TRACES_ENDPOINT=http://otel:4318/v1/traces` in `.env` and sta
 ### Development references
 
 - [Architecture and domain ownership](ARCHITECTURE.md)
+- [Academic domain model](DOMAIN_MODEL.md) and [database schema and synthetic fixture](DATABASE_SCHEMA.md)
 - [API standards](API_STANDARDS.md)
 - [Coding standards and hooks](CODING_STANDARDS.md)
 - [Architecture decisions](docs/adr)

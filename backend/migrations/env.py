@@ -3,11 +3,13 @@ from alembic import context
 from schedora.config import Settings
 from schedora.persistence.database import Database
 from schedora.persistence.jobs import JobRow
+from schedora.persistence.models import academic
 
 
 def run_migrations() -> None:
     settings = Settings()  # type: ignore[call-arg]
-    metadata = JobRow.metadata
+    metadata = academic.University.metadata
+    assert JobRow.metadata is metadata
     if context.is_offline_mode():
         context.configure(
             url=settings.database_url.get_secret_value(),
