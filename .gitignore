@@ -76,3 +76,9 @@ test-results/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local backend state
+.hypothesis/
+backend/var/
+*.celerybeat
+celerybeat-schedule*

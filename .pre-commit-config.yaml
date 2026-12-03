@@ -1,0 +1,15 @@
+repos:
+  - repo: local
+    hooks:
+      - id: backend-lint
+        name: Backend lint and format
+        language: system
+        entry: sh -c 'cd backend && uv run --locked ruff check . && uv run --locked ruff format --check .'
+        files: ^backend/
+        pass_filenames: false
+      - id: frontend-lint
+        name: Frontend lint and format
+        language: system
+        entry: sh -c 'cd frontend && npm run lint && npm run format:check'
+        files: ^frontend/
+        pass_filenames: false

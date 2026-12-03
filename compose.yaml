@@ -1,0 +1,148 @@
+name: schedora
+
+x-backend: &backend
+  image: schedora-backend:dev
+  build:
+    context: ./backend
+    args:
+      PYTHON_IMAGE: ${SCHEDORA_PYTHON_IMAGE:-python:3.12-slim@sha256:57cd7c3a7a273101a6485ba99423ee568157882804b1124b4dd04266317710de}
+  environment:
+    SCHEDORA_ENVIRONMENT: development
+    SCHEDORA_DATABASE_URL: postgresql+psycopg://schedora:${SCHEDORA_POSTGRES_PASSWORD:?Set a local PostgreSQL password in .env}@postgres:5432/schedora
+    SCHEDORA_REDIS_URL: redis://redis:6379/0
+    SCHEDORA_DEFAULT_ACADEMIC_TIMEZONE: ${SCHEDORA_DEFAULT_ACADEMIC_TIMEZONE:-UTC}
+    SCHEDORA_OTLP_TRACES_ENDPOINT: ${SCHEDORA_OTLP_TRACES_ENDPOINT:-}
+    SCHEDORA_STORAGE_DRIVER: ${SCHEDORA_STORAGE_DRIVER:-local}
+    SCHEDORA_STORAGE_DIRECTORY: /var/lib/schedora/objects
+    SCHEDORA_S3_BUCKET: ${SCHEDORA_S3_BUCKET:-}
+    SCHEDORA_S3_ENDPOINT_URL: ${SCHEDORA_S3_ENDPOINT_URL:-}
+    SCHEDORA_S3_REGION: ${SCHEDORA_S3_REGION:-us-east-1}
+    SCHEDORA_JOB_SOFT_LIMIT_SECONDS: ${SCHEDORA_JOB_SOFT_LIMIT_SECONDS:-30}
+    SCHEDORA_JOB_HARD_LIMIT_SECONDS: ${SCHEDORA_JOB_HARD_LIMIT_SECONDS:-40}
+    SCHEDORA_WORKER_CONCURRENCY: ${SCHEDORA_WORKER_CONCURRENCY:-2}
+  init: true
+
+services:
+  postgres:
+    image: ${SCHEDORA_POSTGRES_IMAGE:-postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777}
+    environment:
+      POSTGRES_DB: schedora
+      POSTGRES_USER: schedora
+      POSTGRES_PASSWORD: ${SCHEDORA_POSTGRES_PASSWORD:?Set a local PostgreSQL password in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "schedora", "-d", "schedora"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+
+  redis:
+    image: ${SCHEDORA_REDIS_IMAGE:-redis:7-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99}
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  backend:
+    <<: *backend
+    ports:
+      - "127.0.0.1:${SCHEDORA_BACKEND_PORT:-8000}:8000"
+    volumes:
+      - objects:/var/lib/schedora/objects
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=5).close()"]
+      interval: 4s
+      timeout: 6s
+      retries: 20
+
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "schedora.worker:app", "worker", "--loglevel=INFO"]
+    cpus: ${SCHEDORA_WORKER_CPUS:-2}
+    mem_limit: ${SCHEDORA_WORKER_MEMORY:-1024m}
+    volumes:
+      - objects:/var/lib/schedora/objects
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A schedora.worker:app inspect ping -d celery@$$HOSTNAME --timeout=3"]
+      interval: 8s
+      timeout: 7s
+      retries: 12
+
+  dispatcher:
+    <<: *backend
+    command: ["celery", "-A", "schedora.worker:app", "beat", "--loglevel=INFO", "--schedule=/tmp/schedora-beat"]
+    depends_on:
+      worker: { condition: service_healthy }
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NODE_IMAGE: ${SCHEDORA_NODE_IMAGE:-node:22.22.0-bookworm-slim@sha256:dd9d21971ec4395903fa6143c2b9267d048ae01ca6d3ea96f16cb30df6187d94}
+    init: true
+    environment:
+      SCHEDORA_PROXY_TARGET: http://backend:8000
+    ports:
+      - "127.0.0.1:${SCHEDORA_FRONTEND_PORT:-5173}:5173"
+    depends_on:
+      backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then(r=>{if(!r.ok) process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 4s
+      timeout: 5s
+      retries: 20
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend/src
+          target: /app/src
+        - action: rebuild
+          path: ./frontend/package-lock.json
+
+  otel:
+    profiles: [observability]
+    image: otel/opentelemetry-collector:0.135.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./ops/otel.yaml:/etc/otelcol/config.yaml:ro
+
+  prometheus:
+    profiles: [observability]
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:${SCHEDORA_PROMETHEUS_PORT:-9090}:9090"
+    depends_on:
+      backend: { condition: service_healthy }
+
+  grafana:
+    profiles: [observability]
+    image: grafana/grafana:12.1.1
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "127.0.0.1:${SCHEDORA_GRAFANA_PORT:-3000}:3000"
+
+volumes:
+  postgres-data:
+  objects:

@@ -41,3 +41,24 @@
     git merge-base --is-ancestor "$phase_commit" origin/main &&
     printf '%s\n' 'Push status: verified on origin/main'
   ```
+
+## Phase 02 — Enterprise Software Architecture and Engineering Foundation
+
+- **Implementation status** — Modular monolith and local engineering foundation implemented.
+- **Completed features** — Added the FastAPI application and health contracts, PostgreSQL and Alembic, Redis-backed Celery workers with durable tenant-scoped job state, a React/Vite service status frontend, typed inference and local-time conversion foundations, local and S3-compatible storage adapters, and an observability profile. Pinned application dependencies and established GitHub Actions and pre-commit gates.
+- **Modified modules** — Added `backend/`, `frontend/`, `ops/`, `compose.yaml`, workflow and hook configuration, [architecture](ARCHITECTURE.md), [API standards](API_STANDARDS.md), [coding standards](CODING_STANDARDS.md), and three [architecture decisions](docs/adr). Updated the README and development environment template.
+- **Test results** — Passed 12 backend tests in the Python 3.12 Compose image, including two live PostgreSQL, Redis, and Celery integration tests. Passed nine Vitest cases, one Playwright browser check against Compose, Ruff lint and format, mypy, ESLint, Prettier, TypeScript, and the frontend build. Alembic reported no schema drift. Verified a Locust health smoke, Prometheus scraping, Grafana provisioning, and OpenTelemetry trace reception. Used the matching Chromium build from a cached official Playwright image because the browser download was unavailable locally.
+- **Acceptance criteria status** — Phase 02 passed its architecture, module boundaries, startup, foundational checks, and operational smoke gate. Verified API and worker health, worker CPU and memory limits, durable dispatch, cancellation and timeout state, the shared local volume, and migration execution. Full product acceptance cases, including academic access control and deployment recovery exercises, remain for later phases.
+- **Known limitations** — The published development API exposes health and telemetry. Academic records, identity grants, authenticated academic endpoints, and real scheduling are later phases. The S3 adapter test uses a mock client. Release performance, production deployment, and pilot validation remain future work.
+- **Remaining tasks** — Verify GitHub publication. Phase 03 requires a separately started phase.
+- **Commit hash and push status** — The following lookup prints the phase commit and verifies that `origin/main` contains it.
+
+  ```bash
+  phase_commit=$(git log -1 --format=%H --fixed-strings \
+    --grep='feat(phase-02): establish application architecture' -- DEVELOPMENT_PROGRESS.md)
+  test -n "$phase_commit" &&
+    printf '%s\n' "$phase_commit" &&
+    git fetch origin &&
+    git merge-base --is-ancestor "$phase_commit" origin/main &&
+    printf '%s\n' 'Push status: verified on origin/main'
+  ```
