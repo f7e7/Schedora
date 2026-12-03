@@ -85,6 +85,11 @@ def test_local_storage_keeps_tenant_objects_separate(tmp_path: Path) -> None:
     assert destination.getvalue() == b"payload"
     with pytest.raises(FileNotFoundError):
         storage.read(ObjectKey(uuid4(), object_id), BytesIO())
+    storage.delete(ObjectKey(uuid4(), object_id))
+    storage.read(key, BytesIO())
+    storage.delete(key)
+    with pytest.raises(FileNotFoundError):
+        storage.read(key, BytesIO())
 
 
 def test_s3_storage_uses_tenant_prefix_and_configured_endpoint(settings: Settings) -> None:
@@ -101,8 +106,10 @@ def test_s3_storage_uses_tenant_prefix_and_configured_endpoint(settings: Setting
         storage = create_storage(s3_settings)
         storage.put(key, source)
         storage.read(key, destination)
+        storage.delete(key)
     client.assert_called_once_with("s3", endpoint_url=endpoint, region_name="us-east-1")
     client.return_value.upload_fileobj.assert_called_once_with(source, "test-objects", key.path)
+    client.return_value.delete_object.assert_called_once_with(Bucket="test-objects", Key=key.path)
     client.return_value.download_fileobj.assert_called_once_with(
         "test-objects", key.path, destination
     )

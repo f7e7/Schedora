@@ -4,9 +4,9 @@
 
 - Use JSON and versioned resource paths under `/api/v1`. Breaking changes require an explicit new version or a documented migration of existing consumers. FastAPI serves the OpenAPI contract at `/openapi.json` in the development stack.
 - Use explicit typed Pydantic request and response schemas. Keep transport models out of domains and persistence. Forms, Excel imports, and API routes call the same application validation. Future list APIs should define stable pagination, ordering, and filters.
-- Use opaque identifiers. Resolve tenant and actor from authenticated grants in the application boundary and authorize the target scope before any reads, writes, background submissions, or file access. Phase 02 exposes health and telemetry only. Academic writes and job submission have no HTTP routes.
+- Use opaque identifiers. Resolve tenant and actor from authenticated grants in the application boundary and authorize the target scope before any reads, writes, background submissions, or file access. University resources use `/api/v1/tenants/{tenant_id}`. The server validates current membership and scope before looking up the resource.
 - Represent operational instants as RFC 3339 UTC timestamps. Represent institutional academic dates as dates and local session times with an IANA zone. Require disambiguation where a local time maps to two instants. Reject nonexistent local times.
-- Use a transaction for authoritative source changes and the durable intent that drives downstream work. Define retry semantics, idempotency scope, and stale-revision responses for each mutating route. Reserve `409` for conflicting state and `422` for invalid input. Future asynchronous creation should return `202` with a scoped job resource and expose authorized cancellation.
+- Use a transaction for authoritative source changes and the durable intent that drives downstream work. Define retry semantics, idempotency scope, and stale-revision responses for each mutating route. Reserve `409` for conflicting state and `422` for invalid input. Asynchronous creation should return `202` with a scoped job resource and expose authorized cancellation.
 
 ## Responses and observability
 
@@ -14,3 +14,11 @@
 - Responses include `X-Request-ID`. Accept a valid caller UUID or issue a new server UUID. Include it in structured logs. Keep identifiers and raw paths out of metric labels.
 - `GET /api/v1/health/live` returns `200` for a responding API process. `GET /api/v1/health/ready` returns a dependency report with `200` when PostgreSQL and Redis respond, or `503` with `status: "degraded"`. A readiness response has its own typed format.
 - `GET /metrics` supports internal Prometheus scraping. The development stack publishes HTTP services only on loopback. Before a production deployment, restrict telemetry and interactive API docs at the ingress and verify its trusted proxy policy.
+
+## Browser access
+
+- Serve browser clients and the API on the same origin. Authenticate with the host-only session cookie and get the CSRF token from `GET /api/v1/auth/session` or the login response. Include `Origin` and `X-CSRF-Token` on authenticated state-changing requests.
+- Submit invitation and reset codes in JSON request bodies. Never place tokens in URLs or local storage.
+- Reports are read with `GET /reports/{report_id}` under the tenant prefix. Use `POST /reports/{report_id}/export` for a policy-gated attachment.
+- Upload a bounded binary body with `POST /files?filename=...` under the tenant prefix. Downloads require access to the stored object metadata and return an attachment. Use standard `Content-Length` on uploads.
+- See the [permission matrix](PERMISSION_MATRIX.md) for role and scope behavior.

@@ -6,12 +6,14 @@ x-backend: &backend
     context: ./backend
     args:
       PYTHON_IMAGE: ${SCHEDORA_PYTHON_IMAGE:-python:3.12-slim@sha256:57cd7c3a7a273101a6485ba99423ee568157882804b1124b4dd04266317710de}
-  environment:
+  environment: &backend-env
     SCHEDORA_ENVIRONMENT: development
     SCHEDORA_DATABASE_URL: postgresql+psycopg://schedora:${SCHEDORA_POSTGRES_PASSWORD:?Set a local PostgreSQL password in .env}@postgres:5432/schedora
     SCHEDORA_REDIS_URL: redis://redis:6379/0
     SCHEDORA_DEFAULT_ACADEMIC_TIMEZONE: ${SCHEDORA_DEFAULT_ACADEMIC_TIMEZONE:-UTC}
     SCHEDORA_OTLP_TRACES_ENDPOINT: ${SCHEDORA_OTLP_TRACES_ENDPOINT:-}
+    SCHEDORA_DEPLOYMENT_MODE: ${SCHEDORA_DEPLOYMENT_MODE:-saas}
+    SCHEDORA_ON_PREMISE_TENANT_ID: ${SCHEDORA_ON_PREMISE_TENANT_ID:-}
     SCHEDORA_STORAGE_DRIVER: ${SCHEDORA_STORAGE_DRIVER:-local}
     SCHEDORA_STORAGE_DIRECTORY: /var/lib/schedora/objects
     SCHEDORA_S3_BUCKET: ${SCHEDORA_S3_BUCKET:-}
@@ -54,10 +56,25 @@ services:
 
   backend:
     <<: *backend
+    environment:
+      <<: *backend-env
+      SCHEDORA_AUTH_ORIGIN: ${SCHEDORA_AUTH_ORIGIN:-http://127.0.0.1:${SCHEDORA_FRONTEND_PORT:-5173}}
+      SCHEDORA_IDENTITY_KEY: ${SCHEDORA_IDENTITY_KEY:-}
+      SCHEDORA_API_DATABASE_URL: ${SCHEDORA_API_DATABASE_URL:-}
+      SCHEDORA_MAIL_DIRECTORY: /var/lib/schedora/mail
+      SCHEDORA_SMTP_HOST: ${SCHEDORA_SMTP_HOST:-}
+      SCHEDORA_SMTP_PORT: ${SCHEDORA_SMTP_PORT:-587}
+      SCHEDORA_SMTP_SENDER: ${SCHEDORA_SMTP_SENDER:-}
+      SCHEDORA_SMTP_USERNAME: ${SCHEDORA_SMTP_USERNAME:-}
+      SCHEDORA_SMTP_PASSWORD: ${SCHEDORA_SMTP_PASSWORD:-}
+      SCHEDORA_OIDC_ISSUER: ${SCHEDORA_OIDC_ISSUER:-}
+      SCHEDORA_OIDC_CLIENT_ID: ${SCHEDORA_OIDC_CLIENT_ID:-}
+      SCHEDORA_OIDC_CLIENT_SECRET: ${SCHEDORA_OIDC_CLIENT_SECRET:-}
     ports:
       - "127.0.0.1:${SCHEDORA_BACKEND_PORT:-8000}:8000"
     volumes:
       - objects:/var/lib/schedora/objects
+      - identity-mail:/var/lib/schedora/mail
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
@@ -69,6 +86,9 @@ services:
 
   worker:
     <<: *backend
+    environment:
+      <<: *backend-env
+      SCHEDORA_WORKER_DATABASE_URL: ${SCHEDORA_WORKER_DATABASE_URL:-}
     command: ["celery", "-A", "schedora.worker:app", "worker", "--loglevel=INFO"]
     cpus: ${SCHEDORA_WORKER_CPUS:-2}
     mem_limit: ${SCHEDORA_WORKER_MEMORY:-1024m}
@@ -146,3 +166,4 @@ services:
 volumes:
   postgres-data:
   objects:
+  identity-mail:

@@ -15,16 +15,20 @@ class LocalStorage:
 
     def put(self, key: ObjectKey, source: IO[bytes]) -> None:
         target = self.directory / key.path
-        target.parent.mkdir(parents=True, exist_ok=True)
+        target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         with TemporaryDirectory(dir=target.parent) as temp_directory:
             temp_path = Path(temp_directory) / "upload"
             with temp_path.open("wb") as temporary:
+                temp_path.chmod(0o600)
                 shutil.copyfileobj(source, temporary)
             temp_path.replace(target)
 
     def read(self, key: ObjectKey, destination: IO[bytes]) -> None:
         with (self.directory / key.path).open("rb") as source:
             shutil.copyfileobj(source, destination)
+
+    def delete(self, key: ObjectKey) -> None:
+        (self.directory / key.path).unlink(missing_ok=True)
 
 
 class S3Storage:
@@ -39,6 +43,9 @@ class S3Storage:
 
     def read(self, key: ObjectKey, destination: IO[bytes]) -> None:
         self.client.download_fileobj(self.bucket, key.path, destination)
+
+    def delete(self, key: ObjectKey) -> None:
+        self.client.delete_object(Bucket=self.bucket, Key=key.path)
 
 
 def create_storage(settings: Settings) -> ObjectStorage:

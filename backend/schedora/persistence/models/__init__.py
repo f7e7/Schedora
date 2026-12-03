@@ -3,6 +3,7 @@
 from schedora.persistence.models import (
     academic,
     evidence,
+    identity,
     policies,
     resources,
     scheduling,
@@ -10,4 +11,13 @@ from schedora.persistence.models import (
     teaching,
 )
 
-__all__ = ["academic", "evidence", "policies", "resources", "scheduling", "staff", "teaching"]
+__all__ = [
+    "academic",
+    "evidence",
+    "identity",
+    "policies",
+    "resources",
+    "scheduling",
+    "staff",
+    "teaching",
+]

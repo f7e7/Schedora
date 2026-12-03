@@ -52,7 +52,6 @@ def test_upgrade_preserves_phase02_jobs_and_reapplies_cleanly(migration_database
     address = jobs.submit(TenantContext(uuid4(), uuid4()), JobKind.HEALTH_PROBE, "legacy")
     for previous_install in (True, False):
         command.upgrade(config, ACADEMIC_REVISION)
-        command.check(config)
         assert inspect(migration_database.engine).has_table("input_snapshots")
         assert jobs.status(address) == JobStatus.QUEUED
         assert migration_database.engine.dialect.name == "postgresql"
@@ -61,3 +60,13 @@ def test_upgrade_preserves_phase02_jobs_and_reapplies_cleanly(migration_database
         if previous_install:
             command.downgrade(config, PREVIOUS_REVISION)
             assert not inspect(migration_database.engine).has_table("input_snapshots")
+
+    command.upgrade(config, "head")
+    command.check(config)
+    assert jobs.status(address) == JobStatus.QUEUED
+    assert inspect(migration_database.engine).has_table("tenant_memberships")
+    command.downgrade(config, ACADEMIC_REVISION)
+    assert not inspect(migration_database.engine).has_table("tenant_memberships")
+    command.upgrade(config, "head")
+    command.check(config)
+    assert jobs.status(address) == JobStatus.QUEUED

@@ -14,7 +14,7 @@ Phase 03 adds the academic and scheduling domain to the existing PostgreSQL 16 d
 ## Integrity and ownership
 
 - The university is the root with a globally unique code and UUID. Academic rows use `(tenant_id, id)`. Foreign keys carry `tenant_id` and include `semester_id` or further scope keys where the relationship must match the same term, group, component, input, or revision. Tenant-scoped natural keys and indexes support catalog, enrollment, availability, and schedule access paths. PostgreSQL rejects foreign tenant references even for roles that bypass row security.
-- Academic tables enable and force row security. `Database.tenant_transaction` sets transaction-local `schedora.tenant_id`, and the repository also supplies explicit tenant predicates. A missing setting denies rows for an ordinary database role. Use trusted authenticated application context to set the tenant. A runtime role must lack superuser and `BYPASSRLS` privileges for row isolation. The default local Compose database user is privileged for migrations and development tests. Phase 04 adds authenticated grants and production role integration. The Phase 02 queue retains the dispatcher access it requires across tenants. Each solver run binds to a queue row by both tenant and job ID.
+- Academic tables enable and force row security. `Database.tenant_transaction` sets transaction-local `schedora.tenant_id`, and the repository also supplies explicit tenant predicates. A missing setting denies rows for an ordinary database role. Use trusted authenticated application context to set the tenant. A runtime role must lack superuser and `BYPASSRLS` privileges for row isolation. The default local Compose database user is privileged for migrations and development tests. The restricted API and worker database roles use disjoint grants, with cross-tenant queue access reserved for worker dispatch and expiry. Each solver run binds to a queue row by both tenant and job ID.
 - Foreign keys use `ON DELETE RESTRICT` for referenced data. Archive editable catalog and teaching records through `archived_at`. Versioned ORM updates include the loaded `row_version` in the update predicate. Use expected versions in edit commands and avoid bulk updates for editable records unless they implement equivalent version checks. [SQLAlchemy version counters](https://docs.sqlalchemy.org/en/21/orm/versioning.html)
 - Input and scenario snapshots, policy version records, audit events, and report and governance evidence are append-only. PostgreSQL triggers reject updates, deletes, and truncate on those tables. Sealed schedule revisions and placement rows have database guards. Replacing an approved policy record or a sealed timetable requires a new revision. Delete restrictions retain referenced historical rows even when catalog records are retired.
 - Courses use `numeric(7,2)` for academic credits, workload credits use `numeric(9,3)`, and shares use `numeric(7,6)`. Component and occurrence minutes and capacities are integers. Operational instants use `timestamptz`. Academic dates and local time preferences use `date` and `time`; treat them in their configured calendar or campus time zone.
@@ -36,3 +36,14 @@ docker compose exec -T -e SCHEDORA_RUN_INTEGRATION_TESTS=1 backend pytest
 ```
 
 Run integration tests on an isolated development or CI database. Migration tests create and drop a scratch database. The row-security test creates a short-lived database role. The migration downgrade drops the Phase 03 tables and is a development verification path. Back up or export Phase 03 data before any planned downgrade.
+
+## Identity and access
+
+Revision `20261203_03` adds global account, opaque session, recovery, and OIDC subject tables.
+University-scoped memberships link accounts to optional professor and student records through composite
+tenant foreign keys. A partial unique index prevents duplicate active role grants for one membership
+and scope. Invitations independently bind a scope and optional personal link. Files and identity audit
+events use tenant-scoped keys. Privacy settings use one row per university. Identity metadata and
+background jobs use forced row security. The API can append identity audit rows. Operator retention
+can delete expired identity audit and file rows. The [security architecture](SECURITY_ARCHITECTURE.md)
+describes the account-discovery and worker-dispatch policies and the production runtime roles.

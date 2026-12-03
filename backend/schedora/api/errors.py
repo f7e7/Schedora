@@ -4,7 +4,10 @@ from http import HTTPStatus
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException
+
+from schedora.application.identity import IdentityError
 
 
 def problem(
@@ -30,6 +33,15 @@ def problem(
 
 
 def install_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(IdentityError)
+    async def identity_error(request: Request, error: IdentityError) -> JSONResponse:
+        headers = {"Retry-After": "60"} if error.status == 429 else None
+        return problem(request, error.status, error.code, headers=headers)
+
+    @app.exception_handler(IntegrityError)
+    async def integrity_error(request: Request, _: IntegrityError) -> JSONResponse:
+        return problem(request, 409, "conflicting_record")
+
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, error: HTTPException) -> JSONResponse:
         codes = {

@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -39,7 +40,14 @@ class JobStore:
     def __init__(self, database: Database) -> None:
         self.database = database
 
-    def submit(self, tenant: TenantContext, kind: JobKind, idempotency_key: str) -> JobAddress:
+    def submit(
+        self,
+        tenant: TenantContext,
+        kind: JobKind,
+        idempotency_key: str,
+        *,
+        transaction: Session | None = None,
+    ) -> JobAddress:
         if not idempotency_key.strip() or len(idempotency_key) > 128:
             raise ValueError("idempotency key must contain 1 to 128 characters")
         now = datetime.now(UTC)
@@ -58,7 +66,12 @@ class JobStore:
             .on_conflict_do_nothing(constraint="uq_job_intent")
             .returning(JobRow.id)
         )
-        with self.database.transaction() as session:
+        context = (
+            self.database.tenant_transaction(tenant.tenant_id)
+            if transaction is None
+            else nullcontext(transaction)
+        )
+        with context as session:
             job_id = session.scalar(statement)
             if job_id is None:
                 job_id = session.scalars(
@@ -72,12 +85,17 @@ class JobStore:
         return JobAddress(tenant.tenant_id, job_id)
 
     def status(self, address: JobAddress) -> JobStatus | None:
-        with self.database.transaction() as session:
+        with self.database.tenant_transaction(address.tenant_id) as session:
             job = self._find(session, address)
             return JobStatus(job.status) if job else None
 
-    def cancel(self, address: JobAddress) -> bool:
-        with self.database.transaction() as session:
+    def cancel(self, address: JobAddress, *, transaction: Session | None = None) -> bool:
+        context = (
+            self.database.tenant_transaction(address.tenant_id)
+            if transaction is None
+            else nullcontext(transaction)
+        )
+        with context as session:
             job = self._find(session, address, lock=True)
             if job is None or job.status not in (JobStatus.QUEUED, JobStatus.RUNNING):
                 return False
@@ -85,33 +103,59 @@ class JobStore:
             job.finished_at = datetime.now(UTC)
             return True
 
-    def reserve_dispatch(self, batch_size: int, redispatch_seconds: int) -> list[JobAddress]:
+    def reserve_dispatch(
+        self,
+        batch_size: int,
+        redispatch_seconds: int,
+        *,
+        tenant_id: UUID | None = None,
+    ) -> list[JobAddress]:
         now = datetime.now(UTC)
-        with self.database.transaction() as session:
-            jobs = session.scalars(
+        context = (
+            self.database.transaction()
+            if tenant_id is None
+            else self.database.tenant_transaction(tenant_id)
+        )
+        with context as session:
+            statement = (
                 select(JobRow)
                 .where(JobRow.status == JobStatus.QUEUED, JobRow.dispatch_after <= now)
                 .order_by(JobRow.dispatch_after, JobRow.id)
                 .limit(batch_size)
                 .with_for_update(skip_locked=True)
-            ).all()
+            )
+            if tenant_id is not None:
+                statement = statement.where(JobRow.tenant_id == tenant_id)
+            jobs = session.scalars(statement).all()
             for job in jobs:
                 job.dispatch_after = now + timedelta(seconds=redispatch_seconds)
             return [JobAddress(job.tenant_id, job.id) for job in jobs]
 
-    def expire_running(self) -> None:
+    def expire_running(self, *, tenant_id: UUID | None = None) -> None:
         now = datetime.now(UTC)
-        with self.database.transaction() as session:
+        statement = update(JobRow).where(
+            JobRow.status == JobStatus.RUNNING, JobRow.deadline_at <= now
+        )
+        context = (
+            self.database.transaction()
+            if tenant_id is None
+            else self.database.tenant_transaction(tenant_id)
+        )
+        if tenant_id is not None:
+            statement = statement.where(JobRow.tenant_id == tenant_id)
+        with context as session:
             session.execute(
-                update(JobRow)
-                .where(JobRow.status == JobStatus.RUNNING, JobRow.deadline_at <= now)
-                .values(status=JobStatus.FAILED, finished_at=now, failure_code="time_limit")
+                statement.values(
+                    status=JobStatus.FAILED,
+                    finished_at=now,
+                    failure_code="time_limit",
+                )
             )
 
     def claim(
         self, address: JobAddress, hard_limit_seconds: int
     ) -> tuple[TenantContext, JobKind] | None:
-        with self.database.transaction() as session:
+        with self.database.tenant_transaction(address.tenant_id) as session:
             job = self._find(session, address, lock=True)
             if job is None or job.status != JobStatus.QUEUED:
                 return None
@@ -121,7 +165,7 @@ class JobStore:
 
     def finish(self, address: JobAddress, failure_code: str | None = None) -> None:
         now = datetime.now(UTC)
-        with self.database.transaction() as session:
+        with self.database.tenant_transaction(address.tenant_id) as session:
             job = self._find(session, address, lock=True)
             if job is None or job.status != JobStatus.RUNNING:
                 return

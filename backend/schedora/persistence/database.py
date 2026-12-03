@@ -2,6 +2,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from uuid import UUID
 
+from pydantic import SecretStr
 from sqlalchemy import MetaData, create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -22,9 +23,9 @@ class Base(DeclarativeBase):
 
 
 class Database:
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, *, url: SecretStr | None = None) -> None:
         self.engine: Engine = create_engine(
-            settings.database_url.get_secret_value(),
+            (url or settings.database_url).get_secret_value(),
             pool_pre_ping=True,
             pool_timeout=5,
             hide_parameters=True,
@@ -49,6 +50,17 @@ class Database:
                 {"tenant_id": str(tenant_id)},
             )
             yield session
+
+    def assert_runtime_role(self, expected: str) -> None:
+        with self.engine.connect() as connection:
+            role = connection.execute(
+                text(
+                    "SELECT rolname, rolsuper, rolbypassrls, rolinherit "
+                    "FROM pg_roles WHERE rolname = current_user"
+                )
+            ).one()
+            if role.rolname != expected or role.rolsuper or role.rolbypassrls or role.rolinherit:
+                raise RuntimeError(f"database connection requires the restricted {expected} role")
 
     def ping(self) -> None:
         with self.engine.connect() as connection:

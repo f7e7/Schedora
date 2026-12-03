@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { Access } from "@/access";
 import { Button } from "@/components/ui/button";
 import { fetchReadiness, refreshSettings } from "@/lib/health";
 
@@ -11,6 +12,10 @@ const services = [
 ] as const;
 
 export function App() {
+  return window.location.pathname === "/access" ? <Access /> : <ServiceStatus />;
+}
+
+function ServiceStatus() {
   const [seconds, setSeconds] = useState(15);
   const form = useForm({ resolver: zodResolver(refreshSettings), defaultValues: { seconds } });
   const health = useQuery({
@@ -40,12 +45,14 @@ export function App() {
             </span>
             <span className="text-xl font-semibold tracking-tight">Schedora</span>
           </div>
-          <a
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-            href="/api/v1/health/live"
-          >
-            API health
-          </a>
+          <nav className="flex gap-4 text-sm font-medium text-primary">
+            <a className="underline-offset-4 hover:underline" href="/api/v1/health/live">
+              API health
+            </a>
+            <a className="underline-offset-4 hover:underline" href="/access">
+              Account access
+            </a>
+          </nav>
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-6 py-14 sm:py-20">

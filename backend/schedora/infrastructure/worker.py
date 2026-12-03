@@ -48,13 +48,19 @@ def create_worker(settings: Settings) -> Celery:
     @lru_cache(maxsize=1)
     def job_store() -> JobStore:
         # Lazily initialize inside the worker child, after Celery forks.
-        return JobStore(Database(settings))
+        database = Database(settings, url=settings.worker_database_url)
+        if settings.environment == "production":
+            database.assert_runtime_role("schedora_worker")
+        return JobStore(database)
 
     def dispatch() -> None:
         store = job_store()
-        store.expire_running()
+        tenant_id = (
+            settings.on_premise_tenant_id if settings.deployment_mode == "on_premise" else None
+        )
+        store.expire_running(tenant_id=tenant_id)
         for address in store.reserve_dispatch(
-            settings.job_dispatch_batch_size, settings.job_redispatch_seconds
+            settings.job_dispatch_batch_size, settings.job_redispatch_seconds, tenant_id=tenant_id
         ):
             app.send_task(
                 EXECUTE_TASK,
@@ -67,6 +73,11 @@ def create_worker(settings: Settings) -> Celery:
 
     def execute(tenant_id: str, job_id: str) -> None:
         address = JobAddress(UUID(tenant_id), UUID(job_id))
+        if (
+            settings.on_premise_tenant_id != address.tenant_id
+            and settings.deployment_mode == "on_premise"
+        ):
+            return
         store = job_store()
         claim = store.claim(address, settings.job_hard_limit_seconds)
         if claim is None:
