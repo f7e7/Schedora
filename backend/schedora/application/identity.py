@@ -144,16 +144,15 @@ class IdentityService:
         with self.db.transaction() as session:
             row, account = self._active_session(session, token)
             now = now_utc()
-            if now - row.last_seen_at >= timedelta(seconds=30):
-                session.execute(
-                    update(LoginSession)
-                    .where(
-                        LoginSession.id == row.id,
-                        LoginSession.revoked_at.is_(None),
-                        LoginSession.last_seen_at < now,
-                    )
-                    .values(last_seen_at=now)
+            session.execute(
+                update(LoginSession)
+                .where(
+                    LoginSession.id == row.id,
+                    LoginSession.revoked_at.is_(None),
+                    LoginSession.last_seen_at < now,
                 )
+                .values(last_seen_at=now)
+            )
             return Principal(account.id, account.platform_admin, row.id)
 
     def sign_out(self, principal: Principal, *, all_sessions: bool = False) -> None:

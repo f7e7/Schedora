@@ -17,7 +17,7 @@ from sqlalchemy.exc import DBAPIError
 
 from schedora.api.app import create_app
 from schedora.application.academic_service import AcademicService
-from schedora.application.identity import IdentityService, digest, now_utc
+from schedora.application.identity import IdentityError, IdentityService, digest, now_utc
 from schedora.application.jobs import TenantContext
 from schedora.application.schedule_versions import Placement, ScheduleVersions
 from schedora.application.snapshot_service import SnapshotService
@@ -780,3 +780,23 @@ def test_oidc_validates_state_pkce_signature_nonce_and_subject(
         instant += timedelta(seconds=30)
         assert client.post(f"{AUTH}/oidc/mfa", json={"code": totp.at(instant)}).status_code == 200
         assert client.get(f"{AUTH}/session").json()["account_id"] == str(account)
+
+
+def test_session_activity_refreshes_minimum_idle_lifetime(
+    env: Environment,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = env.settings.model_copy(update={"session_idle_seconds": 30})
+    identity = IdentityService(env.database, settings)
+    email = address()
+    account_id = env.account(email)
+    instant = now_utc()
+    monkeypatch.setattr("schedora.application.identity.now_utc", lambda: instant)
+    issued = identity.login(email, INITIAL, code=None)
+    instant += timedelta(seconds=5)
+    assert identity.authenticate(issued.token).account_id == account_id
+    instant += timedelta(seconds=29)
+    assert identity.authenticate(issued.token).account_id == account_id
+    instant += timedelta(seconds=30)
+    with pytest.raises(IdentityError, match="session_required"):
+        identity.authenticate(issued.token)

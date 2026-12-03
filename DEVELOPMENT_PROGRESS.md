@@ -89,18 +89,18 @@
 - **Implementation status** — Enterprise identity, tenant isolation, and access controls implemented for the current API and browser account flows.
 - **Completed features** — Added university memberships and nine roles with organizational scopes, account activation and invitations, local login, password recovery, revocable sessions, optional TOTP and explicitly bound OIDC, same-origin request protection, rate limits, tenant-scoped jobs and files, tenant audit, export controls, and privacy retention.
 - **Modified modules** — Updated the FastAPI application, identity and tenant services, PostgreSQL models and migration `20261203_03`, runtime role grants, Redis rate protection, Celery job persistence and dispatch, storage adapters, Compose, and the React account screen. Added the [permission matrix](PERMISSION_MATRIX.md) and [security architecture](SECURITY_ARCHITECTURE.md).
-- **Test results** — Passed 28 backend tests in the Python 3.12 Compose image, nine Vitest tests, and two Chromium end-to-end checks. Ruff lint and formatting, mypy, ESLint, Prettier, TypeScript, frontend build, dependency lock validation, and Alembic drift checks passed. Verified restricted-role worker dispatch and local mail spool permissions separately.
-- **Acceptance criteria status** — Phase 04 passed its local quality gate. The automated restricted-role API tests deny cross-tenant courses, schedules, reports, files, jobs, and audit history. Checks include forged tenant and scope identifiers, unauthorized direct calls, session expiration and revocation, grant changes, personal published schedule access, denied exports, and single-university mode. Verified signed OIDC token, PKCE, state and nonce validation with a controlled provider. Migration checks preserve existing jobs through upgrade, downgrade, and re-upgrade.
+- **Test results** — Passed 29 backend tests in the Python 3.12 Compose image, nine Vitest tests, and two Chromium end-to-end checks. Ruff lint and formatting, mypy, ESLint, Prettier, TypeScript, frontend build, dependency lock validation, and Alembic drift checks passed. Verified restricted-role worker dispatch and local mail spool permissions separately.
+- **Acceptance criteria status** — Phase 04 passed its local quality gate. The automated restricted-role API tests deny cross-tenant courses, schedules, reports, files, jobs, and audit history. Checks include forged tenant and scope identifiers, unauthorized direct calls, session expiration, sliding idle refresh, revocation, grant changes, personal published schedule access, denied exports, and single-university mode. Verified signed OIDC token, PKCE, state and nonce validation with a controlled provider. Migration checks preserve existing jobs through upgrade, downgrade, and re-upgrade.
 - **Known limitations** — SSO uses one configured issuer per deployment. Verification used a controlled identity provider, local mail delivery, and local or mocked object storage. Organization-specific identity providers, SMTP relays, cloud storage policies, and production pilot validation remain deployment work.
-- **Remaining tasks** — Verify GitHub publication and its quality workflow. Phase 05 requires a separately started phase.
-- **Commit hash and push status** — The following lookup prints the phase commit and verifies that `origin/main` contains it.
+- **Remaining tasks** — Verify the idle timeout correction on GitHub. Phase 05 requires a separately started phase.
+- **Commit hash and push status** — The initial implementation commit `6426be0f8bf8f3ef47771c34b70e45b09a8714b0` was verified on `origin/main` and passed GitHub Actions. The lookup below verifies the idle timeout correction.
 
   ```bash
-  phase_commit=$(git log -1 --format=%H --fixed-strings \
-    --grep='feat(phase-04): implement enterprise identity and access control' -- DEVELOPMENT_PROGRESS.md)
-  test -n "$phase_commit" &&
-    printf '%s\n' "$phase_commit" &&
+  idle_fix=$(git log -1 --format=%H --fixed-strings \
+    --grep='fix(phase-04): honor configured session idle timeout' -- DEVELOPMENT_PROGRESS.md)
+  test -n "$idle_fix" &&
+    printf '%s\n' "$idle_fix" &&
     git fetch origin &&
-    git merge-base --is-ancestor "$phase_commit" origin/main &&
+    git merge-base --is-ancestor "$idle_fix" origin/main &&
     printf '%s\n' 'Push status: verified on origin/main'
   ```
