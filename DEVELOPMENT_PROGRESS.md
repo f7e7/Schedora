@@ -20,3 +20,24 @@
     git merge-base --is-ancestor "$phase_commit" origin/main &&
     printf '%s\n' 'Push status: verified on origin/main'
   ```
+
+## Phase 01 — Enterprise University Timetabling Product Definition
+
+- **Implementation status** — Product definition complete. Application implementation and pilot validation remain future work.
+- **Completed features** — Documented product and deployment scope, personas and permissions, the semester lifecycle, institutional policy decisions, academic invariants, solver evidence requirements, acceptance cases, proposed performance targets, delivery phases, and operational risks.
+- **Modified modules** — Updated `AGENTS.md` and this progress record. Added `PRODUCT_REQUIREMENTS.md`, `BUSINESS_RULES.md`, `USER_STORIES.md`, `ACCEPTANCE_CRITERIA.md`, `DEVELOPMENT_ROADMAP.md`, and `RISK_REGISTER.md`. This phase changed documentation only.
+- **Test results** — Verified Markdown links and fenced blocks, identifier and acceptance coverage, continuous roadmap phase numbering, preservation of Phase 00 content, and Git whitespace. Reviewed all phase files for sensitive and unintended content. Application unit, integration, and regression tests, lint, formatting, and type checking have no configured commands.
+- **Acceptance criteria status** — Phase 01 definition gate passed. AC-01 through AC-18 require implementation and later evidence. Performance and availability targets remain proposals pending sponsor approval. No benchmark or pilot results are recorded.
+- **Known limitations** — Institutional rules, workload assumptions, data access, and pilot sponsorship still require confirmation by accountable owners. Production readiness requires real-world pilot validation and sign-off.
+- **Remaining tasks** — Confirm GitHub publication. Phase 02 architecture and institutional discovery are planned for a separately started phase.
+- **Commit hash and push status** — The following lookup prints the phase commit and verifies that `origin/main` contains it.
+
+  ```bash
+  phase_commit=$(git log -1 --format=%H --fixed-strings \
+    --grep='docs(phase-01): define product requirements' -- DEVELOPMENT_PROGRESS.md)
+  test -n "$phase_commit" &&
+    printf '%s\n' "$phase_commit" &&
+    git fetch origin &&
+    git merge-base --is-ancestor "$phase_commit" origin/main &&
+    printf '%s\n' 'Push status: verified on origin/main'
+  ```

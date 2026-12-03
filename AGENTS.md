@@ -72,3 +72,32 @@ features, modified modules, test results, acceptance criteria status, known
 limitations, remaining tasks, commit hash, and push status. A phase entry
 committed with the phase can identify its commit by a unique Git history
 lookup and give a command to verify its presence on `origin/main`.
+
+## Mandatory engineering principles
+
+- Use PostgreSQL as the single source of truth.
+- Route manual forms, Excel imports, and external API writes through shared validation services.
+- Model the entire academic semester.
+- Never silently violate hard constraints, reduce required academic contact hours to obtain feasibility, or assign an unqualified professor.
+- Use mathematical constraint programming as the primary scheduler. Never use an LLM as the primary scheduling solver. Core functionality must work without external AI APIs.
+- Verify every proposed corrective action mathematically against the applicable scheduling model and independently validate the resulting schedule.
+- Claim optimality or minimality only with proof for the stated model, objective, and scope. Distinguish proven infeasibility from timeout and other inconclusive outcomes.
+- Require approval for institutional changes.
+- Independently validate every schedule before publication.
+- Never fabricate test results, scheduling results, or performance benchmarks.
+- Require real-world pilot validation before claiming production readiness.
+
+## Implementation contract for subsequent phases
+
+Apply these steps alongside the mandatory Git workflow above.
+
+1. Inspect existing code and documentation.
+2. Identify dependencies and affected modules.
+3. Implement complete working functionality.
+4. Add unit, integration, and regression tests.
+5. Run relevant tests, linting, and type checking.
+6. Verify acceptance criteria.
+7. Update documentation and development progress.
+8. Report actual results, unresolved issues, and technical decisions.
+9. Do not mark incomplete features as complete.
+10. Stop at each phase boundary. Resolve blocking defects before proceeding.
