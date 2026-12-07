@@ -38,3 +38,7 @@ Phase 07 adds [calendar occurrence preview, generation and active reads](docs/re
 - Reports are read with `GET /reports/{report_id}` under the tenant prefix. Use `POST /reports/{report_id}/export` for a policy-gated attachment.
 - Upload a bounded binary body with `POST /files?filename=...` under the tenant prefix. Downloads require access to the stored object metadata and return an attachment. Use standard `Content-Length` on uploads.
 - See the [permission matrix](PERMISSION_MATRIX.md) for role and scope behavior.
+
+## Greenfield Phase 08A contract authority
+
+Existing catalog, bulk preview and confirm, workbook, identity and academic calendar paths are documented in the [technical design](docs/rebuild/technical-design.md). Extend those contracts through shared commands. Planned schedule routes pin revision, snapshot and validation evidence. Comparison and dashboard projections compute counts after grant filtering, and export service checks scope independently. Personal timetable identity comes from the authenticated membership. Future route paths remain planned until verified by OpenAPI and integration tests.

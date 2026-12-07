@@ -9,7 +9,7 @@ Schedora is an intelligent scheduling and decision support platform.
 - Remote: `origin`
 - Default branch: `main`
 
-These Git requirements are mandatory for Phases 01 through 24. Preserve
+These Git requirements are mandatory for all development phases. Preserve
 them whenever this file is updated.
 
 ## Before every development phase
@@ -17,7 +17,7 @@ them whenever this file is updated.
 1. Verify the current repository and the `origin` fetch and push URLs.
 2. Check the current branch and working tree, including staged and untracked files.
 3. Fetch the latest remote changes.
-4. Synchronize safely with `origin/main`. Use a fast-forward when possible and resolve divergence without rewriting remote history or losing local work.
+4. For Rebuild work, use `codex/schedora-rebuild`, compare with the legacy `origin/main` baseline, and synchronize with `origin/codex/schedora-rebuild`. Use a fast-forward when possible and resolve divergence without rewriting remote history or losing local work.
 5. Read the existing project documentation and [development progress](DEVELOPMENT_PROGRESS.md).
 6. Preserve unrelated user changes.
 
@@ -33,7 +33,7 @@ them whenever this file is updated.
 8. Check for secrets, credentials, sensitive data, and unintended files.
 9. Stage only reviewed changes belonging to the current phase.
 10. Create a meaningful Git commit using the convention below.
-11. Push the commit to `origin/main`, following the configured pull request workflow if branch protection requires it.
+11. Push Rebuild commits to `origin/codex/schedora-rebuild`. Do not push Rebuild commits to `main`. Follow configured branch protection.
 12. Verify that the remote repository contains the phase commit.
 13. Report the commit hash, commit message, branch, push status, test results, and remaining issues.
 
@@ -71,7 +71,7 @@ For each phase, record its number and title, implementation status, completed
 features, modified modules, test results, acceptance criteria status, known
 limitations, remaining tasks, commit hash, and push status. A phase entry
 committed with the phase can identify its commit by a unique Git history
-lookup and give a command to verify its presence on `origin/main`.
+lookup and give a command to verify its presence on the dedicated rebuild remote branch.
 
 ## Mandatory engineering principles
 

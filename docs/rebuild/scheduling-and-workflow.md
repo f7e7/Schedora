@@ -10,16 +10,19 @@ Compile a Boolean decision for each eligible occurrence placement, with exactly 
 
 Only approved catalog entries may define negotiable conflict predicates. For each present violation, mark every involved canonical course ID within the university and semester. Use exact Boolean OR indicators so repeated pairs, sections and weeks count a course once, including self-pairs. Constrain the sum of those indicators to the configured budget in the range 0–5. Default to zero when no budget has been approved. Severity sums approved integer penalties over violations deduplicated at the policy-defined granularity. Persist occurrence-level details alongside the course count. A hard constraint never enters this budget.
 
-Optimize lexicographically in this order after all hard constraints are satisfied.
+Apply this exact lexicographic priority.
 
-1. Minimize the number of distinct courses with unresolved negotiable conflicts.
-2. Minimize severity.
-3. Maximize instructor preference satisfaction.
-4. Minimize student timetable spread within each instructional day.
-5. Minimize student-group timetable spread within each instructional day.
-6. Minimize gaps between consecutive classes.
-7. Minimize deviation from approved working-day teaching load targets.
-8. Minimize instructor attendance days without scheduled teaching preferences overriding earlier objectives.
+1. Satisfy all hard constraints.
+2. Minimize the number of distinct courses involved in unresolved negotiable conflicts.
+3. Minimize negotiable conflict severity.
+4. Maximize instructor preference satisfaction.
+5. Improve student timetable compactness.
+6. Improve student-group timetable compactness.
+7. Minimize gaps between sessions.
+8. Balance teaching across working days.
+9. Minimize instructor attendance days.
+
+The first entry is a feasibility gate. Fix each proved objective value before considering a lower tier. A new objective or changed priority requires explicit approval. Separate partial-coverage and repair cost objectives apply only to their respective planning modes.
 
 Optimize one integer objective at a time and fix it to its proved optimum before advancing. Record values, bounds, proof and termination reason per tier. A limit before proof permits a validated feasible incumbent with an unproved tier and blocks optimization at lower tiers. Without a feasible incumbent or proof of infeasibility, report an inconclusive run. Distinguish cancellation and model or worker failure. For proven infeasibility, surface verified constraint and input evidence where available, including whether the negotiable budget contributed. Report diagnosis limits when verification is inconclusive. Verify every proposed corrective action in CP-SAT and with independent validation before presenting it as verified. Record the change set, policy scope and objective. Require proof for a minimality claim and approval before altering institutional inputs.
 
@@ -57,6 +60,8 @@ Grants accumulate within the selected university. Every action additionally chec
 5. A publisher rechecks current authorized policy and inputs, exact presidential approval, completeness and independent validation. Atomically activate the new revision, supersede the prior active publication and append the audit event. Personal timetable reads resolve the active publication. Amendments repeat review and approval.
 
 ## Persian interface
+
+See the [role dashboard specifications](dashboards.md) for phase ownership, visibility and acceptance.
 
 Use Persian strings and `lang="fa"` with document-level `dir="rtl"`. Use CSS logical properties and direction isolation for English course codes, dates and identifiers. Store canonical Gregorian dates and render the approved local display calendar. Design mobile navigation and a chronological agenda view, plus day and week tables for wider screens. Offer keyboard access, semantic headings, visible focus, field errors with associated labels, and status announcements for background operations.
 

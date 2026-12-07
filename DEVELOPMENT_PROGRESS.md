@@ -1,5 +1,14 @@
 # Schedora development progress
 
+## Rebuild Phase 08A — Product requirements coverage audit
+
+- **Status** — Documentation audit complete against the Rebuild Phase 07 baseline `8135fad`. Phase 08 implementation requires separate authorization.
+- **Coverage** — Audited 76 requirements. 14 implemented and tested, 20 partially implemented, 23 documented but unimplemented, 10 missing as concrete capabilities, and nine blocked by institutional decisions. Each [matrix row](docs/rebuild/requirements-traceability.md) identifies source, authority, model, contract, closure phase, observable acceptance, required automated tests and evidence.
+- **Reconciliation** — Retained the nine exact lexicographic priorities. Set explicit greenfield precedence for President review, Match Score, Persian-first scope and report formats. Assigned backend-backed role dashboard delivery to Phase 25 after Phase 21 and before release verification and pilot. The [roadmap](docs/rebuild/roadmap.md) indexes every open requirement by closure phase.
+- **Verification** — 50 Pytest cases including 22 PostgreSQL integration cases, five Vitest cases and eight desktop/mobile Playwright checks passed. Ruff, mypy, Prettier, ESLint, TypeScript, frontend build and Alembic drift check passed. The browser administration checks used intercepted responses. There was one upstream backend telemetry deprecation warning.
+- **Limits and decisions** — The department count reconciliation, calendar display inputs, workload and merge policies, negotiable conflicts, publication authority and operational targets need institutional input. Phase 08 owns the policy contracts. No application, test, migration or legacy database changes were made.
+- **Git verification** — Locate this commit with `git log -1 --format=%H --fixed-strings --grep="docs(phase-08a): complete product requirements coverage audit" -- DEVELOPMENT_PROGRESS.md`. Fetch and verify the resulting commit against `origin/codex/schedora-rebuild`.
+
 ## Rebuild Phase 07 — Academic calendar and recurring sessions
 
 - **Status** — Campus calendars and full-semester occurrence generation implemented.

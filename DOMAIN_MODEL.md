@@ -117,3 +117,9 @@ erDiagram
 - Publication records require a sealed complete revision and passing validation and positive approval records for that exact revision. Those structural constraints support the later publication service. Authority, completeness, scheduling validity, mathematical recommendation verification, and approval routing still require the corresponding later-phase services.
 
 See [database schema and operating instructions](DATABASE_SCHEMA.md).
+
+## Greenfield Phase 08A domain extensions
+
+Use existing curriculum, cohort, catalog, group, enrollment, appointment, qualification, workload and calendar records. Phase 08 adds effective approved policy dimensions. Phase 09 introduces a versioned program-group count decision scoped by university, semester, owning department and program. Keep actual groups separate and show divergence from the approved count. Apply policy only after the authorized owner decides how to reconcile existing groups.
+
+Phase 10 snapshots minutes, dated obligations, memberships, qualifications, scoped windows and resource capacities. Phase 11 adds run and job evidence. Phase 12 binds placements, objective proofs and score evidence to exact snapshot and schedule revisions. Phase 18 pins departmental selections and President decisions. Phase 19 stores activation, supersession, amendments and notification attempts. Each candidate merge retains links to original offerings and requires an authorized decision before apply. See [field and authority mapping](docs/rebuild/requirements-traceability.md).

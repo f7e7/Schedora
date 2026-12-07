@@ -1,4 +1,4 @@
-# Schedora rebuild · Phase 01
+# Schedora rebuild product requirements
 
 Schedora is a university-wide teaching timetable and decision support platform. The rebuild starts in a new `rebuild/` application directory in Phase 02. The repository root's backend, frontend, Compose configuration, migrations, and databases are legacy references. The dedicated branch retains their history. Use a separate Compose project and database for the rebuild, with independent migration roots and storage. Any future data transfer requires an approved mapping and dry run through the new import service.
 
@@ -32,3 +32,6 @@ The fallback behavior above is a proposed engineering default for missing config
 - [Scheduling, permissions, workflow and Persian UI](scheduling-and-workflow.md)
 - [Implementation roadmap and acceptance gates](roadmap.md)
 - [Requirements reconciliation and traceability](requirements-traceability.md)
+- [Role dashboards](dashboards.md)
+
+The Phase 08A matrix makes dashboards, versioned reporting in PDF, CSV, JSON, XLSX and applicable iCalendar, manual editing, locks, isolated what-if and verified repairs explicit. Persian is the default with Persian calendar display and locale formatting. English UI remains subject to a separate scope decision. Institutional rules remain versioned decisions made by the appropriate university authority. Phase 08A assigns ownership and verification to remaining implementation phases.

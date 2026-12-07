@@ -46,3 +46,20 @@ University membership is required for university resources. An account can hold 
 - University-wide operators with job submission permission may cancel their own queued or running jobs. An authorized job reader may inspect jobs as described by its role.
 - Report exports require both export permission and the university opt-in. The export request requires a valid session and CSRF header.
 - Academic editing, publication and institutional policy approvals expose no public write endpoints in this phase. Future endpoints need explicit permissions, scope checks and audit rules.
+
+## Greenfield Phase 08A
+
+The [current policy enum](rebuild/backend/schedora/identity/policy.py) defines nine grants. Department managers have department scope, faculty managers faculty scope, and scheduling operators and auditors may hold an explicit organizational or university scope. Personal roles resolve self from membership. A global platform administrator can provision universities but receives no tenant catalog access from the platform grant alone.
+
+| Action | Live or planned scope | Phase |
+| --- | --- | --- |
+| Academic administration and Excel | University administrator within own university. Department manager only supported own-department group/assignment writes and imports. Export is independently authorized. | Live 05–07 |
+| Program group count | Manager of the program's owning department. Recheck existing and proposed ownership, audit and revision. | 09 |
+| Personal availability and resource scheduling | Instructor self for availability. Explicit facilities authority for resource writes. Scheduling operator reads only needed scoped inputs. | 10 |
+| Jobs, scenarios and validation | Scheduling operator in effective scope. Scoped auditor evidence reads are read-only. Recheck authorization on job submission, result retrieval and execution. | 11–17 |
+| Merge decisions | Department manager must approve. Hold cross-department cases until applicable authority is approved. Solver and scheduler can recommend changes only. | 15 |
+| Select, assemble and review | Department managers select within own departments. University-wide scheduler submits a globally valid composite. President alone decides the exact submitted revision within that university. | 18 |
+| Publication and amendment | Separate publisher grant. Exact approval, completeness and current independent validation required. Reapproval for changed revisions. | 19 |
+| Reports, dashboards and integration | Authorize each projection and export independently. Education managers and faculty managers see their effective academic scope. Students and instructors see self. Auditors cannot mutate. Integration authority uses explicit scoped credentials. | 20, 25 |
+
+President and publisher are planned grants. Existing job/file permission constants do not imply implemented routes. Verify distinct approval and publication privileges, withholding counts for other scopes, denial after grant revocation and no self-identity substitution.

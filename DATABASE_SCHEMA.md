@@ -85,3 +85,9 @@ events use tenant-scoped keys. Privacy settings use one row per university. Iden
 background jobs use forced row security. The API can append identity audit rows. Operator retention
 can delete expired identity audit and file rows. The [security architecture](SECURITY_ARCHITECTURE.md)
 describes the account-discovery and worker-dispatch policies and the production runtime roles.
+
+## Greenfield Phase 08A persistence acceptance
+
+Extend the rebuild Alembic chain after `20261208_06`. Reuse existing canonical university, term, campus, program, component, resource and occurrence keys. Future policy revisions and snapshots include effective dates, versions and immutable provenance. Composite foreign keys carry university and term across placements, selections and publication evidence. Tenant-scoped RLS, runtime denial without tenant context and restrictive historical deletion apply to every new table.
+
+Persist score evidence against exact snapshot and schedule revision with raw and normalized components, weights, bounds, applicability, algorithm version, solver status and independent validation reference. A single active publication per university and semester is enforced transactionally alongside append-only decisions and delivery outbox entries. Reports and dashboards are authorized read projections over these records. The [matrix](docs/rebuild/requirements-traceability.md) identifies phase ownership and tests.
