@@ -1,5 +1,9 @@
 # Permission matrix
 
+## Greenfield Phase 05
+
+Platform administrators manage university records. University administrators manage the academic catalogs of their university. Department managers can maintain student groups, subgroups and teaching assignments within their assigned department. Bulk preview and confirmation apply the same scope as individual commands. University administrators can read academic change history. [Academic data management](docs/rebuild/academic-data-management.md)
+
 ## Greenfield Phase 04
 
 Access is denied unless an active membership and grant cover the operation and the stored resource's scope. A person can hold multiple grants and memberships. University identifiers in routes select resources. Request headers grant no authority. A university grant applies only inside its university. On-premise mode also checks the configured university UUID.

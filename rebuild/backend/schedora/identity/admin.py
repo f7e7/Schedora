@@ -6,6 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
+from schedora.academics import calendar
+from schedora.academics.validation import CATALOGS
 from schedora.config import Settings, load_settings
 from schedora.database import Database
 from schedora.identity.auth import hash_password, normalize_email
@@ -37,6 +39,27 @@ def provision_runtime(database: Database, settings: Settings) -> None:
         elif flags:
             raise RuntimeError("runtime role has elevated PostgreSQL privileges")
 
+        catalogs = sql.SQL(", ").join(sql.Identifier(name) for name in CATALOGS)
+        calendars = sql.SQL(", ").join(
+            sql.Identifier(model.__tablename__)
+            for model in (
+                calendar.AcademicCalendar,
+                calendar.AcademicWeek,
+                calendar.CalendarDay,
+                calendar.RecurringSession,
+                calendar.RecurringSessionWeek,
+                calendar.TeachingOccurrence,
+            )
+        )
+        connection.exec_driver_sql(
+            sql.SQL("GRANT SELECT, INSERT, UPDATE ON {} TO {}")
+            .format(catalogs, role)
+            .as_string(driver)
+        )
+        connection.exec_driver_sql(
+            sql.SQL("GRANT SELECT ON {} TO {}").format(calendars, role).as_string(driver)
+        )
+
         for statement in (
             "GRANT USAGE ON SCHEMA public TO {}",
             "GRANT SELECT ON alembic_version, universities, campuses, faculties, departments, "
@@ -51,6 +74,8 @@ def provision_runtime(database: Database, settings: Settings) -> None:
             "GRANT SELECT, INSERT, UPDATE ON auth_sessions, auth_password_recoveries, "
             "identity_memberships, identity_grants, identity_invitations TO {}",
             "GRANT SELECT, INSERT ON identity_audit TO {}",
+            "GRANT SELECT, INSERT ON academic_changes TO {}",
+            "GRANT SELECT, INSERT, UPDATE ON academic_bulk_previews TO {}",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON auth_rate_limits TO {}",
         ):
             connection.exec_driver_sql(sql.SQL(statement).format(role).as_string(driver))

@@ -1,0 +1,523 @@
+import { useState, type FormEvent } from "react";
+
+type FieldInfo = { type: string; required: boolean; reference: string | null };
+type Catalog = {
+  key: string;
+  title: string;
+  fields: Record<string, FieldInfo>;
+  read_only: boolean;
+};
+type Entry = { id: string; revision: number } & Record<string, unknown>;
+type Command = {
+  catalog: string;
+  action: "create" | "update" | "archive";
+  id?: string;
+  revision?: number;
+  values?: Record<string, unknown>;
+};
+type Issue = { row: number; code: string; field: string | null };
+type Preview = {
+  status: string;
+  applied: number;
+  count?: number;
+  preview_id?: string;
+  commands?: Command[];
+  issues?: Issue[];
+};
+
+const labels: Record<string, string> = {
+  code: "کد",
+  name: "نام",
+  title: "عنوان",
+  display_name: "نام نمایشی",
+  timezone: "منطقه زمانی",
+  faculty_id: "شناسه دانشکده",
+  department_id: "شناسه گروه آموزشی",
+  campus_id: "شناسه پردیس",
+  educational_group_id: "شناسه واحد آموزشی",
+  degree_level_id: "شناسه مقطع",
+  program_id: "شناسه رشته",
+  starts_on: "تاریخ شروع",
+  ends_on: "تاریخ پایان",
+  effective_on: "تاریخ اجرا",
+  sequence: "شماره نسخه",
+  academic_year_id: "شناسه سال تحصیلی",
+  semester_id: "شناسه نیم‌سال",
+  entry_year_id: "شناسه سال ورود",
+  curriculum_version_id: "شناسه نسخه برنامه درسی",
+  admission_cohort_id: "شناسه ورودی",
+  course_id: "شناسه درس",
+  related_course_id: "شناسه درس مرتبط",
+  academic_credits: "واحد درسی",
+  kind: "نوع",
+  requirement_kind: "نوع درس",
+  offering_id: "شناسه ارائه",
+  section_id: "شناسه کلاس درسی",
+  component_id: "شناسه جزء آموزشی",
+  component_kind: "نوع جزء آموزشی",
+  required_contact_minutes: "دقایق آموزشی لازم",
+  professor_id: "شناسه استاد",
+  student_id: "شناسه دانشجو",
+  employment_id: "شناسه استخدام",
+  employment_type_id: "شناسه نوع استخدام",
+  valid_from: "اعتبار از",
+  valid_until: "اعتبار تا",
+  student_group_id: "شناسه گروه دانشجویی",
+  subgroup_id: "شناسه زیرگروه",
+  capacity: "ظرفیت",
+  quantity: "تعداد",
+  resource_id: "شناسه منبع",
+  assignment_id: "شناسه تخصیص استاد",
+  credits: "واحد موظفی",
+  basis: "مبنای محاسبه",
+};
+
+const messages: Record<string, string> = {
+  duplicate_record: "رکوردی با همین مشخصات وجود دارد.",
+  invalid_reference: "شناسه مرجع معتبر یا در دسترس نیست.",
+  invalid_field: "قالب مقدار واردشده معتبر نیست.",
+  required_field: "وارد کردن این مقدار الزامی است.",
+  unknown_field: "این فیلد در فهرست تعریف نشده است.",
+  stale_revision: "رکورد تغییر کرده است. فهرست را دوباره بارگیری کنید.",
+  active_dependents: "رکوردهای فعال به این مورد وابسته‌اند.",
+  pinned_curriculum:
+    "برنامه درسی به یک ورودی متصل است. نسخه تازه‌ای ایجاد کنید.",
+  unqualified_assignment:
+    "صلاحیت یا حکم استخدامی استاد برای تاریخ‌های تدریس کافی نیست.",
+  invalid_timezone: "منطقه زمانی معتبر نیست.",
+  semester_outside_year: "تاریخ نیم‌سال باید داخل سال تحصیلی باشد.",
+  occurrence_outside_term:
+    "تغییر تاریخ، جلسه ثبت‌شده‌ای را از نیم‌سال خارج می‌کند.",
+  immutable_field: "تغییر این شناسه برای رکورد موجود مجاز نیست.",
+  not_found: "رکورد در دسترس نیست.",
+  forbidden: "مجوز لازم برای این عملیات را ندارید.",
+  invalid_credentials: "اطلاعات ورود صحیح نیست.",
+  mfa_code_required: "کد احراز هویت را وارد کنید.",
+  invalid_mfa_code: "کد احراز هویت معتبر نیست.",
+  preview_changed: "پیش‌نمایش منقضی شده یا اطلاعات تغییر کرده است.",
+  preview_consumed: "این پیش‌نمایش قبلاً ثبت شده است.",
+  invalid_workbook: "فایل اکسل معتبر نیست.",
+  invalid_workbook_headers: "ستون‌های فایل اکسل معتبر نیستند.",
+  invalid_workbook_cell: "فایل شامل فرمول یا سلول خطادار است.",
+  invalid_workbook_command: "دستور این ردیف معتبر نیست.",
+  workbook_size: "حجم فایل اکسل بیش از حد مجاز است.",
+  workbook_requires_one_sheet: "فایل اکسل باید یک برگه داشته باشد.",
+  invalid_batch_size: "هر عملیات گروهی باید بین ۱ تا ۱۰۰ ردیف داشته باشد.",
+};
+
+function message(code: string, field?: string | null) {
+  const text =
+    messages[code] ?? "عملیات انجام نشد. ورودی‌ها و دسترسی را بررسی کنید.";
+  return field ? `${labels[field] ?? field} · ${text}` : text;
+}
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(`/api/v1${path}`, options);
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(message(body.code, body.fields?.[0]?.location?.at(-1)));
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+export default function Admin() {
+  const [csrf, setCsrf] = useState("");
+  const [tenant, setTenant] = useState("");
+  const [catalogs, setCatalogs] = useState<Catalog[]>([]);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function load(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
+    setError("");
+    try {
+      const email = String(form.get("email") ?? "");
+      const password = String(form.get("password") ?? "");
+      const otp = String(form.get("otp") ?? "");
+      const id = String(form.get("university") ?? "").trim();
+      const result = email
+        ? await request<{ csrf_token: string }>("/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password, ...(otp ? { otp } : {}) }),
+          })
+        : await request<{ csrf_token: string }>("/auth/session");
+      const selected = await request<Catalog[]>(
+        `/universities/${encodeURIComponent(id)}/admin/catalogs`,
+      );
+      setTenant(id);
+      setCatalogs(selected);
+      setCsrf(result.csrf_token);
+    } catch (failure) {
+      setError((failure as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main>
+      <header>
+        <a href="/">خانه</a>
+        <h1>مدیریت داده‌های دانشگاه</h1>
+      </header>
+      {csrf ? (
+        <Workspace
+          tenant={tenant}
+          catalogs={catalogs}
+          csrf={csrf}
+          onExit={() => setCsrf("")}
+        />
+      ) : (
+        <section>
+          <form onSubmit={load}>
+            <label>
+              شناسه دانشگاه <input name="university" dir="ltr" required />
+            </label>
+            <label>
+              رایانامه{" "}
+              <input
+                name="email"
+                type="email"
+                dir="ltr"
+                autoComplete="username"
+              />
+            </label>
+            <label>
+              گذرواژه{" "}
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+              />
+            </label>
+            <label>
+              کد احراز هویت{" "}
+              <input
+                name="otp"
+                dir="ltr"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+              />
+            </label>
+            <button disabled={busy}>ورود به مدیریت</button>
+          </form>
+          {error && <p role="alert">{error}</p>}
+        </section>
+      )}
+    </main>
+  );
+}
+
+function Workspace({
+  tenant,
+  catalogs,
+  csrf,
+  onExit,
+}: {
+  tenant: string;
+  catalogs: Catalog[];
+  csrf: string;
+  onExit: () => void;
+}) {
+  const [catalog, setCatalog] = useState<Catalog>();
+  const [records, setRecords] = useState<Entry[]>([]);
+  const [entry, setEntry] = useState<Entry>();
+  const [page, setPage] = useState(0);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<Preview>();
+  const base = `/universities/${encodeURIComponent(tenant)}/admin`;
+  const headers = { "Content-Type": "application/json", "X-CSRF-Token": csrf };
+
+  async function perform(task: () => Promise<void>) {
+    setBusy(true);
+    setStatus("");
+    setError("");
+    try {
+      await task();
+    } catch (failure) {
+      setError((failure as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function load(selected: Catalog, offset = 0) {
+    const found = await request<Entry[]>(
+      `${base}/catalogs/${selected.key}?offset=${offset}`,
+    );
+    setCatalog(selected);
+    setRecords(found);
+    setPage(offset);
+    setEntry(undefined);
+  }
+
+  function save(event: FormEvent<HTMLFormElement>, selected: Catalog) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const values: Record<string, unknown> = {};
+    for (const [key, field] of Object.entries(selected.fields)) {
+      const value = String(form.get(key) ?? "").trim();
+      values[key] = value || (field.required ? "" : null);
+    }
+    void perform(async () => {
+      await request(
+        `${base}/catalogs/${selected.key}${entry ? `/${entry.id}` : ""}`,
+        {
+          method: entry ? "PATCH" : "POST",
+          headers,
+          body: JSON.stringify({
+            values,
+            ...(entry ? { revision: entry.revision } : {}),
+          }),
+        },
+      );
+      await load(selected, page);
+      setStatus("رکورد ذخیره شد.");
+    });
+  }
+
+  function upload(event: FormEvent<HTMLFormElement>, selected: Catalog) {
+    event.preventDefault();
+    const file = new FormData(event.currentTarget).get("workbook");
+    if (!(file instanceof File) || !file.size) return;
+    setPreview(undefined);
+    void perform(async () => {
+      setPreview(
+        await request<Preview>(`${base}/bulk/excel/${selected.key}`, {
+          method: "POST",
+          headers: { "X-CSRF-Token": csrf },
+          body: file,
+        }),
+      );
+    });
+  }
+
+  return (
+    <div className="academic-workspace">
+      <section>
+        <label>
+          فهرست داده‌ها
+          <select
+            value={catalog?.key ?? ""}
+            disabled={busy}
+            onChange={(event) => {
+              const selected = catalogs.find(
+                (item) => item.key === event.target.value,
+              );
+              if (selected) {
+                setPreview(undefined);
+                void perform(() => load(selected));
+              }
+            }}
+          >
+            <option value="" disabled>
+              انتخاب فهرست
+            </option>
+            {catalogs.map((item) => (
+              <option key={item.key} value={item.key}>
+                {item.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() =>
+            void perform(async () => {
+              await request("/auth/logout", { method: "POST", headers });
+              onExit();
+            })
+          }
+        >
+          خروج
+        </button>
+        {error && <p role="alert">{error}</p>}
+        {status && <p role="status">{status}</p>}
+      </section>
+      {catalog && (
+        <>
+          <section aria-label="رکوردها">
+            <h2>{catalog.title}</h2>
+            {records.length === 0 && <p>رکوردی در این صفحه نیست.</p>}
+            <ul className="record-list">
+              {records.map((item) => (
+                <li key={item.id}>
+                  <button type="button" onClick={() => setEntry(item)}>
+                    {String(
+                      item.name ??
+                        item.title ??
+                        item.display_name ??
+                        item.code ??
+                        item.id,
+                    )}
+                  </button>
+                  <code dir="ltr">{item.id}</code>
+                </li>
+              ))}
+            </ul>
+            <div className="record-actions">
+              <button
+                type="button"
+                disabled={busy || page === 0}
+                onClick={() => void perform(() => load(catalog, page - 50))}
+              >
+                صفحه قبل
+              </button>
+              <button
+                type="button"
+                disabled={busy || records.length < 50}
+                onClick={() => void perform(() => load(catalog, page + 50))}
+              >
+                صفحه بعد
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void perform(() => load(catalog, page))}
+              >
+                بارگیری دوباره
+              </button>
+            </div>
+          </section>
+          <section>
+            <h2>{entry ? "ویرایش رکورد" : "رکورد جدید"}</h2>
+            <form
+              key={`${catalog.key}:${entry?.id ?? "new"}`}
+              onSubmit={(event) => save(event, catalog)}
+            >
+              {Object.entries(catalog.fields).map(([key, field]) => (
+                <label key={key}>
+                  {labels[key] ?? key}
+                  <input
+                    name={key}
+                    required={field.required}
+                    readOnly={catalog.read_only}
+                    dir={
+                      field.reference || field.type !== "str" ? "ltr" : "auto"
+                    }
+                    type={field.type === "date" ? "date" : "text"}
+                    inputMode={
+                      ["int", "Decimal"].includes(field.type)
+                        ? "decimal"
+                        : "text"
+                    }
+                    defaultValue={String(entry?.[key] ?? "")}
+                  />
+                </label>
+              ))}
+              {!catalog.read_only && <button disabled={busy}>ذخیره</button>}
+              {entry && !catalog.read_only && (
+                <div className="record-actions">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setEntry(undefined)}
+                  >
+                    رکورد جدید
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      if (!window.confirm("این رکورد بایگانی شود؟")) return;
+                      void perform(async () => {
+                        await request(
+                          `${base}/catalogs/${catalog.key}/${entry.id}?revision=${entry.revision}`,
+                          { method: "DELETE", headers },
+                        );
+                        await load(catalog, page);
+                        setStatus("رکورد بایگانی شد.");
+                      });
+                    }}
+                  >
+                    بایگانی
+                  </button>
+                </div>
+              )}
+            </form>
+          </section>
+          {!catalog.read_only && catalog.key !== "universities" && (
+            <section>
+              <h2>ورود گروهی از اکسل</h2>
+              <form onSubmit={(event) => upload(event, catalog)}>
+                <label>
+                  فایل اکسل{" "}
+                  <input name="workbook" type="file" accept=".xlsx" required />
+                </label>
+                <button disabled={busy}>پیش‌نمایش</button>
+              </form>
+              {preview?.issues && (
+                <ul role="alert">
+                  {preview.issues.map((issue) => (
+                    <li key={issue.row}>
+                      ردیف {issue.row} · {message(issue.code, issue.field)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {preview?.commands && (
+                <ol className="batch-review">
+                  {preview.commands.map((command, index) => (
+                    <li key={index}>
+                      {
+                        {
+                          create: "ایجاد",
+                          update: "ویرایش",
+                          archive: "بایگانی",
+                        }[command.action]
+                      }
+                      {" · "}
+                      {Object.entries(command.values ?? {})
+                        .map(
+                          ([key, value]) =>
+                            `${labels[key] ?? key} ${String(value)}`,
+                        )
+                        .join("، ")}
+                      {command.id && <code dir="ltr">{command.id}</code>}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {preview?.preview_id && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void perform(async () => {
+                      const result = await request<Preview>(
+                        `${base}/bulk/confirm`,
+                        {
+                          method: "POST",
+                          headers,
+                          body: JSON.stringify({
+                            preview_id: preview.preview_id,
+                            commands: preview.commands,
+                          }),
+                        },
+                      );
+                      setPreview(result);
+                      if (result.status === "committed") {
+                        await load(catalog);
+                        setStatus(`${result.applied} رکورد ثبت شد.`);
+                      } else {
+                        setStatus("هیچ رکوردی ثبت نشد.");
+                      }
+                    })
+                  }
+                >
+                  تأیید و ثبت {preview.count} رکورد
+                </button>
+              )}
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

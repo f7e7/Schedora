@@ -36,6 +36,8 @@ npm run test:e2e
 
 See the [requirements and design](../docs/rebuild/README.md) for phase boundaries.
 
+Open `/admin` on the frontend to use the Persian academic forms and XLSX bulk preview. A platform administrator can provision the university and invite its university administrator using the [identity setup](#identity-setup). See [academic data management](../docs/rebuild/academic-data-management.md) for the API, catalog descriptors and worksheet conventions.
+
 ## Academic schema verification
 
 With the isolated stack running, these commands verify migration drift, run integration checks in a disposable PostgreSQL database, and optionally load a synthetic university. Use development credentials with permission to create a test database and temporary role for the integration suite.

@@ -10,7 +10,7 @@ Each phase needs its own authorization and commit. Existing progress on the lega
 | 02 | Reconcile legacy findings and confirm requirement precedence in the [traceability matrix](requirements-traceability.md). Bootstrap isolated Compose, FastAPI, PostgreSQL, Alembic, React and CI. Verify clean installation, migration, startup, health and Persian RTL browser smoke. |
 | 03 | Academic domain and curriculum persistence. Verify cohort pinning, term and university integrity, equivalencies and version concurrency. |
 | 04 | Identity and scoped access. Verify multi-role grants, revocation, unauthorized direct requests and tenant isolation. |
-| 05 | Academic administration and instructor workflows. Verify group counts, assignments, availability and decision-gated merges. |
+| 05 | [Academic data management](academic-data-management.md), scoped CRUD, shared form/API/XLSX validation and atomic bulk preview and confirmation. Verify concurrent edits, audit, duplicate handling, references and denied operations. |
 | 06 | Excel interchange. Verify shared diagnostics across forms, API and spreadsheet, preview isolation and atomic import retries. |
 | 07 | Academic terms and calendar. Verify working days, time slots, instructional recurrence and makeups. |
 | 08 | Institutional policies. Verify approvals, effective scope, budget bounds and precedence conflicts. |

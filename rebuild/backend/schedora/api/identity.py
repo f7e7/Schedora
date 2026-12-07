@@ -5,6 +5,8 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
+from schedora.academics.management import AcademicManagement
+from schedora.api.academic_management import academic_router
 from schedora.identity.access import Access, Invite
 from schedora.identity.auth import Auth, IdentityError, Principal, csrf_for, digest
 from schedora.identity.models import RoleGrant
@@ -225,4 +227,5 @@ def identity_router(auth: Auth) -> APIRouter:
     ) -> list[dict[str, object]]:
         return access.audit(principal, university_id)
 
+    router.include_router(academic_router(AcademicManagement(access), current, write))
     return router

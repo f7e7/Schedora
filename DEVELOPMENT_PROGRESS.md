@@ -1,5 +1,15 @@
 # Schedora development progress
 
+## Rebuild Phase 05 — Data management and shared validation
+
+- **Status** — Academic administration and shared validation implemented. Phase 05 acceptance passed locally.
+- **Completed work** — Added scoped CRUD for 33 academic catalogs, Persian administration forms, and one shared validation service for forms, JSON and XLSX. Added revision-aware updates, reference and duplicate errors, qualification rechecks, soft archival, and tenant-scoped append-only change history.
+- **Bulk operations** — Preview rolls back trial writes and returns row diagnostics. Valid previews bind the submitted commands to the caller and university. Confirmation rechecks permissions, references and revisions and applies every row and audit record together or reports zero applied rows.
+- **Modified modules** — Added the academic management service, catalog validation, XLSX adapter, administration API and UI, migration `20261208_04` and integration and browser tests. Updated the [administration contract](docs/rebuild/academic-data-management.md), permission matrix, API standards, schema, roadmap and traceability.
+- **Verification** — Upgraded the isolated Phase 04 database to `20261208_04`, found zero Alembic drift and verified Compose health. Passed 27 Pytest cases including 17 PostgreSQL integration cases. Verified foreign references, duplicate keys, concurrent writes, denied operations, append-only audit, XLSX/JSON validation parity, replay and whole-batch rollback. Passed Ruff lint and format, strict mypy, five Vitest cases, four desktop/mobile Playwright checks, Prettier, ESLint, TypeScript and the frontend build. The administration browser check used an intercepted API response. FastAPI emitted one upstream OpenTelemetry deprecation warning.
+- **Limitations and remaining work** — The bounded, single-sheet XLSX adapter accepts catalog headers. Versioned institutional templates, template mapping and exports belong to Phase 06, which requires separate authorization. Core legacy files and the legacy database were preserved.
+- **Commit and push verification** — Locate this commit with `git log -1 --format=%H --fixed-strings --grep="feat(phase-05): implement academic data management" -- DEVELOPMENT_PROGRESS.md`. Fetch and verify the resulting commit against `origin/codex/schedora-rebuild`.
+
 ## Rebuild Phase 04 — Multi-tenancy, identity and access control
 
 - **Status** — Identity and scoped access implemented. Phase 04 acceptance passed locally.

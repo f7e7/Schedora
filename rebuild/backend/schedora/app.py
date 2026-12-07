@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException
 
+from schedora.academics.validation import InputError
 from schedora.api.errors import http_problem, problem, validation_problem
 from schedora.api.health import health_router
 from schedora.api.identity import identity_router
@@ -76,6 +77,11 @@ def create_app(settings: Settings | None = None, *, mailer: Mailer | None = None
         started = perf_counter()
         try:
             response = await call_next(request)
+        except InputError as error:
+            fields: list[dict[str, object]] | None = (
+                [{"location": ["values", error.field], "code": error.code}] if error.field else None
+            )
+            response = problem(request, error.status, error.code, fields=fields)
         except IdentityError as error:
             response = problem(request, error.status, error.code)
         except IntegrityError:

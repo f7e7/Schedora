@@ -40,6 +40,9 @@ export default function App() {
           Schedora
         </span>
         <h1>سامانه زمان‌بندی دانشگاه</h1>
+        <p>
+          <a href="/admin">مدیریت داده‌ها</a>
+        </p>
       </header>
       <section aria-labelledby="status-heading">
         <h2 id="status-heading">وضعیت سامانه</h2>

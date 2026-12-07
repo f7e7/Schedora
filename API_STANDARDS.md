@@ -8,6 +8,8 @@ API failures use `application/problem+json` with `type`, `title`, `status`, `cod
 
 Identity endpoints under `/api/v1/auth` cover login, session introspection, logout, invitation acceptance, recovery/reset and TOTP enrollment/confirmation/disable. Submit codes in JSON and use `X-CSRF-Token` with the session cookie on authenticated mutations. Secure deployments use the `__Host-schedora` cookie. University invitation, grant, course, personal and audit routes live under `/api/v1/universities/{university_id}`. See the [permission matrix](PERMISSION_MATRIX.md#greenfield-phase-04).
 
+Phase 05 administrative catalogs use revision-aware mutations and shared form, JSON and XLSX validation. See [academic data management](docs/rebuild/academic-data-management.md#api-contract) for routes, row diagnostics and bulk transaction semantics.
+
 ## Legacy API reference
 
 ## Interface

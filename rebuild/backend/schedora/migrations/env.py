@@ -2,11 +2,12 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 from sqlalchemy.engine import URL
 
+from schedora.academics.management_models import AcademicChange
 from schedora.academics.models import metadata
 from schedora.config import load_settings
 from schedora.identity.models import Account
 
-assert Account.metadata is metadata
+assert Account.metadata is metadata and AcademicChange.metadata is metadata
 
 connection_url = context.config.attributes.get("database_url")
 url = connection_url if isinstance(connection_url, URL) else load_settings().connection_url()

@@ -1,5 +1,9 @@
 # PostgreSQL database schema
 
+## Greenfield Phase 05
+
+Migration `20261208_04` adds append-only `academic_changes` and tenant-scoped `academic_bulk_previews`. Audit rows carry actor, record, action, revision and time. Preview rows hold a digest, actor, expiry and consumption timestamp. Uploaded workbook bytes and row values are never stored in preview rows. Both tables use forced PostgreSQL row-level security. [Administrative transaction design](docs/rebuild/academic-data-management.md)
+
 ## Greenfield Phase 04
 
 Migration `20261208_03` adds global account, session, password recovery and authentication rate-limit tables. The migration also adds university-scoped memberships, grants, invitations and append-only identity audit records. Token digests and TOTP ciphertext have separate columns. Composite foreign keys enforce university-relative organization and personal record links. Active grant and invitation state is persisted in PostgreSQL.

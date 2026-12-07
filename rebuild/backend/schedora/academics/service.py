@@ -124,38 +124,43 @@ class AcademicService:
         with self.database.tenant_transaction(tenant) as session:
             repo = AcademicRepository(session, tenant)
             component = repo.require(SessionComponent, component_id, lock=True)
-            repo.require(Professor, professor_id)
-            section = repo.require(Section, component.section_id)
-            offering = repo.require(Offering, section.offering_id)
-            semester = repo.require(Semester, offering.semester_id)
-            employment = repo.require(ProfessorEmployment, employment_id)
-            dates = session.scalars(
-                select(TeachingOccurrence.academic_date).where(
-                    TeachingOccurrence.tenant_id == tenant,
-                    TeachingOccurrence.semester_id == semester.id,
-                    TeachingOccurrence.component_id == component_id,
-                    TeachingOccurrence.archived_at.is_(None),
-                )
-            ).all()
-            self._require_qualified(
-                repo,
-                component,
-                offering,
-                professor_id,
-                employment,
-                [(day, day) for day in dates]
-                if dates
-                else [(semester.starts_on, semester.ends_on)],
-            )
+            self.validate_assignment(repo, component_id, professor_id, employment_id)
             return repo.add(
                 TeachingAssignment(
                     tenant_id=tenant,
-                    semester_id=semester.id,
+                    semester_id=component.semester_id,
                     component_id=component_id,
                     professor_id=professor_id,
                     employment_id=employment_id,
                 )
             ).id
+
+    @classmethod
+    def validate_assignment(
+        cls, repo: AcademicRepository, component_id: UUID, professor_id: UUID, employment_id: UUID
+    ) -> None:
+        component = repo.require(SessionComponent, component_id, lock=True)
+        repo.require(Professor, professor_id)
+        section = repo.require(Section, component.section_id)
+        offering = repo.require(Offering, section.offering_id)
+        semester = repo.require(Semester, offering.semester_id)
+        employment = repo.require(ProfessorEmployment, employment_id)
+        dates = repo.session.scalars(
+            select(TeachingOccurrence.academic_date).where(
+                TeachingOccurrence.tenant_id == repo.tenant_id,
+                TeachingOccurrence.semester_id == semester.id,
+                TeachingOccurrence.component_id == component_id,
+                TeachingOccurrence.archived_at.is_(None),
+            )
+        ).all()
+        cls._require_qualified(
+            repo,
+            component,
+            offering,
+            professor_id,
+            employment,
+            [(day, day) for day in dates] if dates else [(semester.starts_on, semester.ends_on)],
+        )
 
     def allocate_workload(
         self, tenant: UUID, assignment_id: UUID, credits: Decimal, basis: str
