@@ -1,5 +1,13 @@
 # Coding standards
 
+## Greenfield quality gates
+
+Keep the rebuild under `rebuild/`. Use typed Pydantic settings, typed API contracts, SQLAlchemy 2 sessions and Alembic migrations for schema changes. The API composition root owns connection lifetime. Use structured events and keep request bodies, raw URLs and credentials out of logs. Interface text is Persian and technical identifiers are English. Use CSS logical properties and accessible labels and feedback.
+
+Require Ruff lint and formatting, strict mypy and Pytest for the backend. Require Prettier, ESLint, TypeScript, Vitest and a build for the frontend. The [rebuild quality workflow](.github/workflows/rebuild-quality.yml) starts the Compose stack, checks migration drift and exercises the browser shell with Playwright.
+
+## Legacy coding reference
+
 ## Structure and typing
 
 - Target Python 3.12 or 3.13 and Node 22.13+ within the supported Node 22 or 24 lines. Compose and CI use Python 3.12 and Node 22. Read [Architecture](ARCHITECTURE.md) before introducing cross-module dependencies.

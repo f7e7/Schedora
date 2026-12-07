@@ -1,5 +1,7 @@
 # Schedora product requirements
 
+The greenfield scope and precedence decisions are recorded in the [rebuild specification](docs/rebuild/README.md) and [requirements reconciliation](docs/rebuild/requirements-traceability.md). The original requirements below provide context for those decisions.
+
 - **Product** · Schedora
 - **Tagline** · Complex Constraints. Simple Schedules.
 - **Description** · Intelligent Scheduling & Decision Support Platform.

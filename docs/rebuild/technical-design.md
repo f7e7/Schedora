@@ -4,7 +4,7 @@
 
 ## Application boundaries
 
-Build a modular monolith in `rebuild/` using Python, FastAPI, Pydantic, SQLAlchemy, Alembic and PostgreSQL. React, TypeScript and Vite serve a same-origin browser client. Docker Compose runs separate web, API, database and scheduler worker processes. The API and worker share a backend package. Pytest covers domain and PostgreSQL integration, and Playwright covers Persian browser workflows. OR-Tools CP-SAT executes in the worker. Core features must operate offline from external AI APIs.
+Build a modular monolith in `rebuild/` using Python, FastAPI, Pydantic, SQLAlchemy, Alembic and PostgreSQL. React, TypeScript and Vite serve a same-origin browser client. Phase 02 Compose runs web, API, database and migrations. Add the separate worker process when a background use case is implemented. The API and future worker share a backend package. Pytest covers domain and PostgreSQL integration, Vitest covers client behavior, and Playwright covers Persian browser workflows. OR-Tools CP-SAT will execute in the worker. Core features must operate offline from external AI APIs.
 
 Identity resolves active tenant membership and role grants. Academics owns catalogs, curriculum, offerings and enrollment. Calendar and policy own effective rules and recurrence. Interchange calls academic application commands. Scheduling compiles frozen data and solves. Validation independently evaluates assignments against the frozen academic facts. Governance owns comparison, selection, review and publication. Reporting reads authorized versioned projections. Audit records committed decisions in the same transaction. Transport and persistence adapters depend on application contracts.
 

@@ -7,7 +7,7 @@ Each phase needs its own authorization and commit. Existing progress on the lega
 | Phase | Deliverable and exit evidence |
 | --- | --- |
 | 01 | Confirmed requirements, open policy decisions, greenfield architecture, schema and API contracts, scheduling and independent validation, permissions, workflow and Persian screen map. Verify links, coverage and legacy preservation. |
-| 02 | Bootstrap the isolated Compose project, FastAPI, PostgreSQL, Alembic, React and the test toolchain. Verify startup, health, migration and Persian RTL browser smoke from a clean checkout. |
+| 02 | Reconcile legacy findings and confirm requirement precedence in the [traceability matrix](requirements-traceability.md). Bootstrap isolated Compose, FastAPI, PostgreSQL, Alembic, React and CI. Verify clean installation, migration, startup, health and Persian RTL browser smoke. |
 | 03 | Academic domain and curriculum persistence. Verify cohort pinning, term and university integrity, equivalencies and version concurrency. |
 | 04 | Identity and scoped access. Verify multi-role grants, revocation, unauthorized direct requests and tenant isolation. |
 | 05 | Academic administration and instructor workflows. Verify group counts, assignments, availability and decision-gated merges. |

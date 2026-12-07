@@ -1,5 +1,13 @@
 # API standards
 
+## Greenfield foundation contract
+
+The rebuild serves `GET /api/v1/health/live` for process liveness and `GET /api/v1/health/ready` for PostgreSQL and migration readiness. Readiness returns `200` with `status: "ready"` and `database: "ready"`, or `503` with `status: "degraded"` and database state `unavailable` or `migration_required`. The client can retry after readiness changes. FastAPI exposes the contract in OpenAPI. The rebuild's planned academic routes are in the [technical design](docs/rebuild/technical-design.md).
+
+API failures use `application/problem+json` with `type`, `title`, `status`, `code` and `request_id`. Request validation adds field locations and machine codes. The API accepts a valid UUID in `X-Request-ID` or generates one, and emits it in logs and responses. Logs use route templates. CORS allows only explicit origins configured in `SCHEDORA_CORS_ORIGINS`, with cross-origin GET and correlation headers. Development browser requests normally use the same-origin Vite proxy.
+
+## Legacy API reference
+
 ## Interface
 
 - Use JSON and versioned resource paths under `/api/v1`. Breaking changes require an explicit new version or a documented migration of existing consumers. FastAPI serves the OpenAPI contract at `/openapi.json` in the development stack.

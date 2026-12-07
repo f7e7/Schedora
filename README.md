@@ -2,7 +2,11 @@
 Intelligent Scheduling &amp; Decision Support Platform
 Complex Constraints, Simple Schedules.
 
-## Local development
+## Greenfield development
+
+Use the [rebuild setup](rebuild/README.md) for the new application. The [requirements and traceability](docs/rebuild/README.md) describe the rebuild scope.
+
+## Legacy local development
 
 Use Docker with Compose 2.26+ from the repository root.
 

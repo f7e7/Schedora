@@ -1,5 +1,13 @@
 # Schedora development progress
 
+## Rebuild Phase 02 — Requirements reconciliation and application foundation
+
+- **Status** — Reconciliation and foundation acceptance passed locally.
+- **Completed work** — Reconciled the legacy audit and confirmed requirements in the [traceability matrix](docs/rebuild/requirements-traceability.md). Updated requirement precedence and the roadmap. Created the [isolated foundation](rebuild/README.md) with FastAPI, Pydantic settings, SQLAlchemy PostgreSQL connection management, Alembic, structured logs, centralized errors, versioned health routes, explicit CORS, React, Persian RTL, Compose and CI.
+- **Verification** — Fresh image dependency installs, isolated PostgreSQL volume initialization, Alembic upgrade to `20261208_01`, migration drift check and final Compose startup passed. Both health endpoints responded successfully. Passed 10 Pytest cases, five Vitest cases, two Playwright desktop/mobile cases using installed Chrome, Ruff lint and format, strict mypy, Prettier, ESLint, TypeScript and the frontend build. The FastAPI dependency emitted one OpenTelemetry deprecation warning. The clean frontend install reported zero npm audit vulnerabilities.
+- **Scope** — No academic models or workflows in this phase. The initial migration establishes its own chain. Background processing, Redis and Celery are deferred until a product use case requires a worker. Open institutional decisions remain in the rebuild requirements.
+- **Commit and push verification** — Locate this commit with `git log -1 --format=%H --fixed-strings --grep="feat(phase-02): establish application foundation" -- DEVELOPMENT_PROGRESS.md`. Fetch and verify the resulting commit against `origin/codex/schedora-rebuild`.
+
 ## Rebuild Phase 01A — Legacy project discovery and technical audit
 
 - **Status** — Read-only source and design audit complete for legacy baseline `c592c1b`.

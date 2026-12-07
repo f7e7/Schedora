@@ -1,5 +1,7 @@
 # Business rules
 
+For the greenfield implementation, use the [reconciled product rules](docs/rebuild/requirements-traceability.md) and the [scheduling and approval design](docs/rebuild/scheduling-and-workflow.md) for negotiable conflicts, objective precedence and presidential review.
+
 The invariants below apply to every tenant. Policy values come from explicitly approved institutional configuration. Missing required input blocks the affected action with a diagnostic and an accountable owner. Supported policy parameters and rules can be configured without source changes. Requirements outside the supported rule catalog are product gaps and must be recorded before onboarding the affected scope.
 
 ## Data, calendar, and academic constraints

@@ -31,3 +31,4 @@ The fallback behavior above is a proposed engineering default for missing config
 - [Architecture, database and API](technical-design.md)
 - [Scheduling, permissions, workflow and Persian UI](scheduling-and-workflow.md)
 - [Implementation roadmap and acceptance gates](roadmap.md)
+- [Requirements reconciliation and traceability](requirements-traceability.md)

@@ -1,5 +1,7 @@
 # Schedora development roadmap
 
+The [greenfield roadmap](docs/rebuild/roadmap.md) governs rebuild delivery, with acceptance coverage in the [rebuild traceability matrix](docs/rebuild/requirements-traceability.md).
+
 Phase 00 established the repository and Git workflow. Phase 01 defines the product. Phases 02–24 are planned. Use the [engineering and Git contract](AGENTS.md) at every phase boundary. Acceptance IDs refer to [Acceptance criteria](ACCEPTANCE_CRITERIA.md). A phase may produce only part of the evidence for a criterion that spans multiple phases.
 
 ## Foundation and academic data
