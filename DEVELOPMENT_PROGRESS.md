@@ -1,5 +1,14 @@
 # Schedora development progress
 
+## Rebuild Phase 01A — Legacy project discovery and technical audit
+
+- **Status** — Read-only source and design audit complete for legacy baseline `c592c1b`.
+- **Completed work** — Documented the tracked architecture, runtime routes, schema and migration guards, institutional journeys, test scope and operational gaps. Classified 19 findings and mapped them to rebuild requirements. Recorded a publication evidence integrity gap and recommended verification for the new implementation.
+- **Modified files** — Added six documents under [the audit directory](docs/legacy-audit/README.md) and updated this progress record.
+- **Acceptance and checks** — Source traceability, Markdown links and fences, whitespace, intended paths and preservation of legacy tracked files verified. The inspection ran no application tests, deployment jobs or migrations and opened no database.
+- **Limitations and remaining work** — Real data and sample content, installed schema, live integrations and staff practices remain unverified. Phase 02 requires separate authorization.
+- **Commit and push verification** — Locate this commit with `git log -1 --format=%H --fixed-strings --grep="docs(phase-01a): audit legacy Schedora implementation" -- DEVELOPMENT_PROGRESS.md`. Fetch the dedicated remote branch and verify ancestry against `origin/codex/schedora-rebuild`.
+
 ## Rebuild Phase 01 — Product and technical documentation
 
 - **Status** — Documentation phase complete on the dedicated rebuild branch. The existing Phase 00–04 records below describe the legacy implementation.
