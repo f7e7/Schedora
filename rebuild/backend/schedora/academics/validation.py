@@ -18,6 +18,7 @@ from sqlalchemy import Numeric, String, Table, inspect
 from schedora.academics import catalog as c
 from schedora.academics import teaching as t
 from schedora.academics.base import VersionedRecord
+from schedora.academics.calendar import AcademicCalendar
 from schedora.identity.auth import IdentityError
 
 CATALOGS: dict[str, tuple[type[VersionedRecord], str]] = {
@@ -54,6 +55,7 @@ CATALOGS: dict[str, tuple[type[VersionedRecord], str]] = {
     "component_resources": (t.ComponentResource, "منابع موردنیاز درس"),
     "teaching_assignments": (t.TeachingAssignment, "تخصیص استاد"),
     "workload_allocations": (t.WorkloadAllocation, "واحد موظفی"),
+    "academic_calendars": (AcademicCalendar, "تقویم‌های آموزشی"),
 }
 SYSTEM_FIELDS = frozenset({"id", "tenant_id", "revision", "archived_at"})
 Action = Literal["create", "update", "archive"]

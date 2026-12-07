@@ -1,5 +1,9 @@
 # PostgreSQL database schema
 
+## Greenfield Phase 06
+
+Migration `20261208_05` adds `academic_workbook_reports`, a tenant-scoped table of row diagnostics with uploader and expiration. It uses forced PostgreSQL row-level security. The API also checks the uploader and current template authorization. Existing `academic_bulk_previews` still binds confirmation to its owner and payload digest. [Excel interchange](docs/rebuild/excel-interchange.md)
+
 ## Greenfield Phase 05
 
 Migration `20261208_04` adds append-only `academic_changes` and tenant-scoped `academic_bulk_previews`. Audit rows carry actor, record, action, revision and time. Preview rows hold a digest, actor, expiry and consumption timestamp. Uploaded workbook bytes and row values are never stored in preview rows. Both tables use forced PostgreSQL row-level security. [Administrative transaction design](docs/rebuild/academic-data-management.md)

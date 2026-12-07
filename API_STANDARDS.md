@@ -10,6 +10,8 @@ Identity endpoints under `/api/v1/auth` cover login, session introspection, logo
 
 Phase 05 administrative catalogs use revision-aware mutations and shared form, JSON and XLSX validation. See [academic data management](docs/rebuild/academic-data-management.md#api-contract) for routes, row diagnostics and bulk transaction semantics.
 
+Phase 06 adds the versioned template, upload preview, error report and filtered export endpoints under the university administration prefix. See [Excel interchange](docs/rebuild/excel-interchange.md#api) for the upload headers, limits and result contracts.
+
 ## Legacy API reference
 
 ## Interface

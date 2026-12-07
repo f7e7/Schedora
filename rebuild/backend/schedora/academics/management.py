@@ -14,7 +14,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from schedora.academics import catalog as c
 from schedora.academics import teaching as t
 from schedora.academics.base import TenantRecord, VersionedRecord
-from schedora.academics.calendar import TeachingOccurrence
+from schedora.academics.calendar import AcademicCalendar, TeachingOccurrence
 from schedora.academics.management_models import AcademicChange, BulkPreview
 from schedora.academics.repository import AcademicRecordNotFound, AcademicRepository
 from schedora.academics.service import AcademicService
@@ -30,7 +30,7 @@ from schedora.academics.validation import (
 from schedora.database import Base
 from schedora.identity.access import Access
 from schedora.identity.auth import Principal
-from schedora.identity.policy import Role
+from schedora.identity.policy import Permission, Role, Scope
 
 MAX_BATCH = 100
 SCOPED_CATALOGS = {
@@ -116,16 +116,30 @@ class AcademicManagement:
         self, principal: Principal, tenant: UUID, commands: list[Command]
     ) -> dict[str, object]:
         self._batch_size(commands)
+        return self.preview_rows(principal, tenant, list(enumerate(commands, start=1)), [])
+
+    def preview_rows(
+        self,
+        principal: Principal,
+        tenant: UUID,
+        rows: list[tuple[int, Command]],
+        parsing_issues: list[dict[str, object]],
+    ) -> dict[str, object]:
+        if not rows and not parsing_issues:
+            raise InputError(422, "invalid_batch_size")
+        if len(rows) + len(parsing_issues) > MAX_BATCH:
+            raise InputError(422, "invalid_batch_size")
+        commands = [command for _, command in rows]
         self.access._mode(tenant)
         with self.db.tenant_transaction(tenant) as session:
             self.access._with_university_lock(session, tenant)
             departments = self._departments(session, principal, tenant)
             if departments == [] and not principal.platform_admin:
                 raise InputError(404, "not_found")
-            issues: list[dict[str, object]] = []
+            issues = list(parsing_issues)
             trial = session.begin_nested()
             try:
-                for index, command in enumerate(commands, start=1):
+                for index, command in rows:
                     try:
                         with session.begin_nested():
                             self._apply_bulk(session, principal, tenant, command)
@@ -149,6 +163,41 @@ class AcademicManagement:
                 "count": len(commands),
                 "preview_id": ticket.id,
             }
+
+    def can_export(self, principal: Principal, tenant: UUID) -> bool:
+        self.access._mode(tenant)
+        with self.db.tenant_transaction(tenant) as session:
+            return self.access._allowed(
+                session, tenant, principal.account_id, Permission.EXPORT, Scope()
+            )
+
+    def export_records(
+        self,
+        principal: Principal,
+        tenant: UUID,
+        key: str,
+        filters: dict[str, object],
+        limit: int,
+    ) -> list[dict[str, object]]:
+        model = model_for(key)
+        self.access._mode(tenant)
+        with self.db.tenant_transaction(tenant) as session:
+            if not self.access._allowed(
+                session, tenant, principal.account_id, Permission.EXPORT, Scope()
+            ):
+                raise InputError(404, "not_found")
+            columns = table_for(model).c
+            values = normalized_values(model, filters, create=False)
+            conditions = [columns[name] == value for name, value in values.items()]
+            records = session.scalars(
+                select(model)
+                .where(model.archived_at.is_(None), self._tenant_filter(model, tenant), *conditions)
+                .order_by(model.id)
+                .limit(limit + 1)
+            ).all()
+            if len(records) > limit:
+                raise InputError(422, "export_too_large")
+            return [self._show(row) for row in records]
 
     def confirm(
         self, principal: Principal, tenant: UUID, preview_id: UUID, commands: list[Command]
@@ -440,7 +489,7 @@ class AcademicManagement:
     def _rules(
         self, session: Session, tenant: UUID, record: VersionedRecord, *, creating: bool
     ) -> None:
-        if isinstance(record, c.Campus):
+        if isinstance(record, (c.Campus, AcademicCalendar)):
             try:
                 ZoneInfo(record.timezone)
             except (ZoneInfoNotFoundError, ValueError):

@@ -1,5 +1,82 @@
 import { expect, test } from "@playwright/test";
 
+test("the workbook preview shows valid and invalid rows and offers the error report", async ({
+  page,
+}) => {
+  const tenant = "00000000-0000-4000-8000-000000000002";
+  const root = `/api/v1/universities/${tenant}/admin`;
+  await page.route("**/api/v1/auth/session", async (route) => {
+    await route.fulfill({ json: { csrf_token: "synthetic-browser-csrf" } });
+  });
+  await page.route(`**${root}/catalogs`, async (route) => {
+    await route.fulfill({
+      json: [
+        { key: "professors", title: "استادان", fields: {}, read_only: false },
+      ],
+    });
+  });
+  await page.route(`**${root}/catalogs/professors**`, async (route) => {
+    await route.fulfill({ json: [] });
+  });
+  await page.route(`**${root}/excel/templates`, async (route) => {
+    await route.fulfill({
+      json: [
+        {
+          key: "professors",
+          catalog: "professors",
+          title: "استادان",
+          version: 1,
+          filters: {},
+          exportable: true,
+        },
+      ],
+    });
+  });
+  await page.route(
+    `**${root}/excel/imports/preview?template=professors`,
+    async (route) => {
+      expect(route.request().headers()["x-workbook-name"]).toBe(
+        "professors.xlsx",
+      );
+      await route.fulfill({
+        json: {
+          status: "invalid",
+          applied: 0,
+          report_id: "synthetic-report",
+          issues: [{ row: 3, field: "code", code: "duplicate_record" }],
+          rows: [
+            { row: 2, valid: true, values: { code: "P1" } },
+            { row: 3, valid: false, values: { code: "P1" } },
+          ],
+        },
+      });
+    },
+  );
+  await page.goto("/admin");
+  await page.getByLabel("شناسه دانشگاه").fill(tenant);
+  await page.getByRole("button", { name: "ورود به مدیریت" }).click();
+  await page.getByLabel("فهرست داده‌ها").selectOption("professors");
+  await page.getByLabel("فایل اکسل").setInputFiles({
+    name: "professors.xlsx",
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from("synthetic browser fixture"),
+  });
+  await page.getByRole("button", { name: "پیش‌نمایش" }).click();
+  await expect(
+    page.getByText("ردیف 2 · معتبر", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("ردیف 3 · نامعتبر", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "دریافت گزارش خطا" }),
+  ).toHaveAttribute("href", `${root}/excel/reports/synthetic-report`);
+  await expect(page.getByRole("button", { name: /تأیید و ثبت/ })).toHaveCount(
+    0,
+  );
+});
+
 test("the Persian admin form submits a validated catalog command and shows field errors", async ({
   page,
 }) => {
@@ -7,6 +84,9 @@ test("the Persian admin form submits a validated catalog command and shows field
   const root = `/api/v1/universities/${tenant}/admin`;
   await page.route("**/api/v1/auth/session", async (route) => {
     await route.fulfill({ json: { csrf_token: "synthetic-browser-csrf" } });
+  });
+  await page.route(`**${root}/excel/templates`, async (route) => {
+    await route.fulfill({ json: [] });
   });
   await page.route(`**${root}/catalogs`, async (route) => {
     await route.fulfill({

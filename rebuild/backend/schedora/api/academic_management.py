@@ -2,13 +2,15 @@ from collections.abc import Callable
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
 from schedora.academics.excel import MAX_WORKBOOK_BYTES, workbook_commands
+from schedora.academics.interchange import AcademicInterchange
 from schedora.academics.management import MAX_BATCH, AcademicManagement
 from schedora.academics.validation import Command, InputError
+from schedora.academics.workbooks import EXCEL_TYPE
 from schedora.identity.auth import Principal
 
 
@@ -30,12 +32,92 @@ class Confirmation(Batch):
     preview_id: UUID
 
 
+class ExportFilters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    filters: dict[str, object] = Field(default_factory=dict, max_length=8)
+
+
+async def workbook_body(request: Request) -> bytes:
+    content = bytearray()
+    async for chunk in request.stream():
+        if len(content) + len(chunk) > MAX_WORKBOOK_BYTES:
+            raise InputError(413, "workbook_size")
+        content.extend(chunk)
+    return bytes(content)
+
+
+def workbook_download(content: bytes, filename: str) -> Response:
+    return Response(
+        content,
+        media_type=EXCEL_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 def academic_router(
     management: AcademicManagement,
     current: Callable[..., Principal],
     write: Callable[..., Principal],
 ) -> APIRouter:
     router = APIRouter(prefix="/universities/{university_id}/admin", tags=["academic management"])
+    interchange = AcademicInterchange(management)
+
+    @router.get("/excel/templates")
+    def excel_templates(
+        university_id: UUID,
+        principal: Annotated[Principal, Depends(current)],
+    ) -> list[dict[str, object]]:
+        return interchange.templates(principal, university_id)
+
+    @router.get("/excel/templates/{key}")
+    def download_template(
+        university_id: UUID,
+        key: str,
+        principal: Annotated[Principal, Depends(current)],
+    ) -> Response:
+        return workbook_download(
+            interchange.download_template(principal, university_id, key), f"{key}-template.xlsx"
+        )
+
+    @router.post("/excel/imports/preview")
+    async def preview_import(
+        university_id: UUID,
+        request: Request,
+        principal: Annotated[Principal, Depends(write)],
+        template: Annotated[str | None, Query(max_length=48)] = None,
+    ) -> dict[str, object]:
+        await run_in_threadpool(interchange.authorize_upload, principal, university_id)
+        filename = request.headers.get("X-Workbook-Name", "")
+        if not filename.casefold().endswith(".xlsx"):
+            raise InputError(422, "invalid_workbook_extension")
+        content_type = request.headers.get("Content-Type", "").partition(";")[0].strip().lower()
+        if content_type not in {"", EXCEL_TYPE, "application/octet-stream"}:
+            raise InputError(415, "invalid_workbook_media_type")
+        content = await workbook_body(request)
+        return await run_in_threadpool(
+            interchange.preview, principal, university_id, filename, content, template
+        )
+
+    @router.get("/excel/reports/{report_id}")
+    def download_report(
+        university_id: UUID,
+        report_id: UUID,
+        principal: Annotated[Principal, Depends(current)],
+    ) -> Response:
+        return workbook_download(
+            interchange.report(principal, university_id, report_id), "schedora-errors.xlsx"
+        )
+
+    @router.post("/excel/exports/{key}")
+    def export_excel(
+        university_id: UUID,
+        key: str,
+        body: ExportFilters,
+        principal: Annotated[Principal, Depends(write)],
+    ) -> Response:
+        return workbook_download(
+            interchange.export(principal, university_id, key, body.filters), f"{key}-export.xlsx"
+        )
 
     @router.get("/catalogs")
     def catalogs(
@@ -68,12 +150,7 @@ def academic_router(
         allowed = await run_in_threadpool(management.catalogs, principal, university_id)
         if not any(item["key"] == catalog and not item["read_only"] for item in allowed):
             raise InputError(404, "not_found")
-        content = bytearray()
-        async for chunk in request.stream():
-            if len(content) + len(chunk) > MAX_WORKBOOK_BYTES:
-                raise InputError(413, "workbook_size")
-            content.extend(chunk)
-        commands = await run_in_threadpool(workbook_commands, bytes(content), catalog)
+        commands = await run_in_threadpool(workbook_commands, await workbook_body(request), catalog)
         result = await run_in_threadpool(management.preview, principal, university_id, commands)
         if result["status"] == "ready":
             result["commands"] = [command.model_dump(mode="json") for command in commands]

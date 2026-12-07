@@ -1,5 +1,15 @@
 # Schedora development progress
 
+## Rebuild Phase 06 — Excel import and export
+
+- **Status** — Versioned Excel interchange implemented. Phase 06 acceptance passed locally.
+- **Completed work** — Added eight openpyxl templates for courses, professors, students, groups, classrooms, offerings, teaching assignments and calendar definitions. Added bounded upload validation, template and column checks, physical-row previews, expiring uploader-scoped error reports and filtered exports. Text is emitted as literal OOXML strings to prevent formula interpretation.
+- **Import policy** — Uses the shared academic command service. Any invalid data row blocks confirmation. A valid import rechecks permissions, references and uniqueness before committing all rows and audit events together. A failed confirmation reports zero rows applied.
+- **Modified modules** — Added versioned workbook parsing and interchange services, admin routes and Persian workspace controls, migration `20261208_05`, and workbook unit, PostgreSQL and browser tests. Updated the [Excel guide](docs/rebuild/excel-interchange.md), API standards, schema, roadmap and traceability.
+- **Verification** — Upgraded the isolated Phase 05 database to `20261208_05` with zero Alembic drift and verified Compose health. Passed 44 Pytest cases including 20 PostgreSQL integration cases. Tested malformed files, missing columns, duplicates, size limits, external links, formula-like export text, report scope, authorized filters, calendar import and atomic rollback. Passed Ruff lint and format, strict mypy, five Vitest cases, six desktop/mobile Playwright checks, Prettier, ESLint, TypeScript and the frontend build. Browser workbook previews used intercepted API responses. FastAPI emitted one upstream OpenTelemetry deprecation warning.
+- **Limitations and remaining work** — Versioned imports create records using canonical UUID references. Bulk updates remain available through the existing command interface. Institution-specific workbook mappings require approved sample data. Phase 07 requires separate authorization. Core legacy files and the legacy database were preserved.
+- **Commit and push verification** — Locate this commit with `git log -1 --format=%H --fixed-strings --grep="feat(phase-06): implement Excel import and export" -- DEVELOPMENT_PROGRESS.md`. Fetch and verify the resulting commit against `origin/codex/schedora-rebuild`.
+
 ## Rebuild Phase 05 — Data management and shared validation
 
 - **Status** — Academic administration and shared validation implemented. Phase 05 acceptance passed locally.

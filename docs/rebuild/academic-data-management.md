@@ -35,4 +35,4 @@ Preview tests rows against the database using savepoints, rolls back the trial, 
 
 Use one worksheet with catalog field names in the first row. The optional `action` column defaults to `create`. For `update` and `archive`, add `id` and `revision`. Blank cells are omitted. Use JSON with explicit null to clear a nullable field. Use ISO dates or Excel dates for date fields. The upload is limited to 1 MiB compressed and 8 MiB expanded, and formulas, error cells, macros and extra worksheets are rejected. Batch diagnostics count data rows starting at one. Workbook parsing errors identify the worksheet row when available.
 
-Phase 06 owns full versioned templates, richer workbook interchange and exports. The existing JSON command format and validation service are reusable by future integrations.
+Phase 06 adds [versioned Excel interchange](excel-interchange.md) for eight catalogs alongside the single-sheet command interface above. Both use the same validation service.

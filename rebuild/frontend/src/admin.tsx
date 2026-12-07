@@ -16,6 +16,14 @@ type Command = {
   values?: Record<string, unknown>;
 };
 type Issue = { row: number; code: string; field: string | null };
+type WorkbookTemplate = {
+  key: string;
+  catalog: string;
+  title: string;
+  version: number;
+  filters: Record<string, FieldInfo>;
+  exportable: boolean;
+};
 type Preview = {
   status: string;
   applied: number;
@@ -23,6 +31,8 @@ type Preview = {
   preview_id?: string;
   commands?: Command[];
   issues?: Issue[];
+  report_id?: string;
+  rows?: { row: number; valid: boolean; values: Record<string, string> }[];
 };
 
 const labels: Record<string, string> = {
@@ -103,6 +113,17 @@ const messages: Record<string, string> = {
   workbook_size: "حجم فایل اکسل بیش از حد مجاز است.",
   workbook_requires_one_sheet: "فایل اکسل باید یک برگه داشته باشد.",
   invalid_batch_size: "هر عملیات گروهی باید بین ۱ تا ۱۰۰ ردیف داشته باشد.",
+  invalid_workbook_extension: "پسوند فایل باید ‎.xlsx باشد.",
+  invalid_workbook_media_type: "نوع فایل اکسل معتبر نیست.",
+  invalid_template_layout: "ساختار برگه‌های الگو معتبر نیست.",
+  invalid_template_metadata: "اطلاعات شناسایی الگو معتبر نیست.",
+  unsupported_template_version: "نسخه الگو پشتیبانی نمی‌شود.",
+  missing_workbook_column: "ستون الزامی در فایل وجود ندارد.",
+  wrong_template: "فایل متعلق به فهرست انتخاب‌شده نیست.",
+  unsafe_workbook: "فایل شامل ماکرو، پیوند خارجی یا محتوای ناایمن است.",
+  empty_workbook: "فایل اکسل ردیف داده ندارد.",
+  export_too_large: "تعداد رکوردها زیاد است. فیلترهای محدودتری انتخاب کنید.",
+  invalid_export_filter: "این فیلتر برای خروجی معتبر نیست.",
 };
 
 function message(code: string, field?: string | null) {
@@ -111,19 +132,38 @@ function message(code: string, field?: string | null) {
   return field ? `${labels[field] ?? field} · ${text}` : text;
 }
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+async function responseFor(
+  path: string,
+  options?: RequestInit,
+): Promise<Response> {
   const response = await fetch(`/api/v1${path}`, options);
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new Error(message(body.code, body.fields?.[0]?.location?.at(-1)));
   }
+  return response;
+}
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await responseFor(path, options);
   return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+async function download(path: string, name: string, options?: RequestInit) {
+  const response = await responseFor(path, options);
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export default function Admin() {
   const [csrf, setCsrf] = useState("");
   const [tenant, setTenant] = useState("");
   const [catalogs, setCatalogs] = useState<Catalog[]>([]);
+  const [templates, setTemplates] = useState<WorkbookTemplate[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -144,11 +184,14 @@ export default function Admin() {
             body: JSON.stringify({ email, password, ...(otp ? { otp } : {}) }),
           })
         : await request<{ csrf_token: string }>("/auth/session");
-      const selected = await request<Catalog[]>(
-        `/universities/${encodeURIComponent(id)}/admin/catalogs`,
-      );
+      const base = `/universities/${encodeURIComponent(id)}/admin`;
+      const [selected, workbooks] = await Promise.all([
+        request<Catalog[]>(`${base}/catalogs`),
+        request<WorkbookTemplate[]>(`${base}/excel/templates`),
+      ]);
       setTenant(id);
       setCatalogs(selected);
+      setTemplates(workbooks);
       setCsrf(result.csrf_token);
     } catch (failure) {
       setError((failure as Error).message);
@@ -167,6 +210,7 @@ export default function Admin() {
         <Workspace
           tenant={tenant}
           catalogs={catalogs}
+          templates={templates}
           csrf={csrf}
           onExit={() => setCsrf("")}
         />
@@ -214,11 +258,13 @@ export default function Admin() {
 function Workspace({
   tenant,
   catalogs,
+  templates,
   csrf,
   onExit,
 }: {
   tenant: string;
   catalogs: Catalog[];
+  templates: WorkbookTemplate[];
   csrf: string;
   onExit: () => void;
 }) {
@@ -230,6 +276,7 @@ function Workspace({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<Preview>();
+  const template = templates.find((item) => item.catalog === catalog?.key);
   const base = `/universities/${encodeURIComponent(tenant)}/admin`;
   const headers = { "Content-Type": "application/json", "X-CSRF-Token": csrf };
 
@@ -287,14 +334,41 @@ function Workspace({
     if (!(file instanceof File) || !file.size) return;
     setPreview(undefined);
     void perform(async () => {
+      const path = template
+        ? `${base}/excel/imports/preview?template=${template.key}`
+        : `${base}/bulk/excel/${selected.key}`;
       setPreview(
-        await request<Preview>(`${base}/bulk/excel/${selected.key}`, {
+        await request<Preview>(path, {
           method: "POST",
-          headers: { "X-CSRF-Token": csrf },
+          headers: {
+            "X-CSRF-Token": csrf,
+            ...(template
+              ? { "X-Workbook-Name": encodeURIComponent(file.name) }
+              : {}),
+          },
           body: file,
         }),
       );
     });
+  }
+
+  function exportRows(
+    event: FormEvent<HTMLFormElement>,
+    selected: WorkbookTemplate,
+  ) {
+    event.preventDefault();
+    const filters = Object.fromEntries(
+      Array.from(new FormData(event.currentTarget).entries())
+        .map(([key, value]) => [key, String(value).trim()])
+        .filter(([, value]) => value),
+    );
+    void perform(() =>
+      download(
+        `${base}/excel/exports/${selected.key}`,
+        `${selected.key}-export.xlsx`,
+        { method: "POST", headers, body: JSON.stringify({ filters }) },
+      ),
+    );
   }
 
   return (
@@ -445,6 +519,13 @@ function Workspace({
           {!catalog.read_only && catalog.key !== "universities" && (
             <section>
               <h2>ورود گروهی از اکسل</h2>
+              {template && (
+                <p>
+                  <a href={`/api/v1${base}/excel/templates/${template.key}`}>
+                    دریافت الگوی نسخه {template.version}
+                  </a>
+                </p>
+              )}
               <form onSubmit={(event) => upload(event, catalog)}>
                 <label>
                   فایل اکسل{" "}
@@ -461,7 +542,29 @@ function Workspace({
                   ))}
                 </ul>
               )}
-              {preview?.commands && (
+              {preview?.report_id && (
+                <p>
+                  <a href={`/api/v1${base}/excel/reports/${preview.report_id}`}>
+                    دریافت گزارش خطا
+                  </a>
+                </p>
+              )}
+              {preview?.rows && (
+                <ul
+                  className="batch-review"
+                  aria-label="نتیجه اعتبارسنجی ردیف‌ها"
+                >
+                  {preview.rows.map((row) => (
+                    <li key={row.row}>
+                      ردیف {row.row} · {row.valid ? "معتبر" : "نامعتبر"} ·{" "}
+                      {Object.entries(row.values)
+                        .map(([key, value]) => `${labels[key] ?? key} ${value}`)
+                        .join("، ")}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {preview?.commands && !preview.rows && (
                 <ol className="batch-review">
                   {preview.commands.map((command, index) => (
                     <li key={index}>
@@ -501,6 +604,12 @@ function Workspace({
                           }),
                         },
                       );
+                      if (result.issues && preview.rows) {
+                        result.issues = result.issues.map((issue) => ({
+                          ...issue,
+                          row: preview.rows?.[issue.row - 1]?.row ?? issue.row,
+                        }));
+                      }
                       setPreview(result);
                       if (result.status === "committed") {
                         await load(catalog);
@@ -514,6 +623,23 @@ function Workspace({
                   تأیید و ثبت {preview.count} رکورد
                 </button>
               )}
+            </section>
+          )}
+          {template?.exportable && (
+            <section>
+              <h2>خروجی اکسل · {template.title}</h2>
+              <form
+                key={template.key}
+                onSubmit={(event) => exportRows(event, template)}
+              >
+                {Object.keys(template.filters).map((field) => (
+                  <label key={field}>
+                    {labels[field] ?? field}
+                    <input name={field} dir="ltr" />
+                  </label>
+                ))}
+                <button disabled={busy}>دریافت خروجی</button>
+              </form>
             </section>
           )}
         </>
