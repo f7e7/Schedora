@@ -50,7 +50,7 @@ jobs:
           curl --fail --silent http://127.0.0.1:8001/api/v1/health/ready
       - name: Academic PostgreSQL integration
         working-directory: rebuild
-        run: docker compose --env-file .env.example exec -T -e SCHEDORA_RUN_ACADEMIC_INTEGRATION=1 api pytest -m integration
+        run: docker compose --env-file .env.example run --rm --no-deps -e SCHEDORA_RUN_ACADEMIC_INTEGRATION=1 migrate pytest -m integration
       - name: Persian browser smoke
         working-directory: rebuild/frontend
         run: npm run test:e2e

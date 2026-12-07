@@ -6,6 +6,8 @@ The rebuild serves `GET /api/v1/health/live` for process liveness and `GET /api/
 
 API failures use `application/problem+json` with `type`, `title`, `status`, `code` and `request_id`. Request validation adds field locations and machine codes. The API accepts a valid UUID in `X-Request-ID` or generates one, and emits it in logs and responses. Logs use route templates. CORS allows only explicit origins configured in `SCHEDORA_CORS_ORIGINS`, with cross-origin GET and correlation headers. Development browser requests normally use the same-origin Vite proxy.
 
+Identity endpoints under `/api/v1/auth` cover login, session introspection, logout, invitation acceptance, recovery/reset and TOTP enrollment/confirmation/disable. Submit codes in JSON and use `X-CSRF-Token` with the session cookie on authenticated mutations. Secure deployments use the `__Host-schedora` cookie. University invitation, grant, course, personal and audit routes live under `/api/v1/universities/{university_id}`. See the [permission matrix](PERMISSION_MATRIX.md#greenfield-phase-04).
+
 ## Legacy API reference
 
 ## Interface

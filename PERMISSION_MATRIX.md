@@ -1,5 +1,25 @@
 # Permission matrix
 
+## Greenfield Phase 04
+
+Access is denied unless an active membership and grant cover the operation and the stored resource's scope. A person can hold multiple grants and memberships. University identifiers in routes select resources. Request headers grant no authority. A university grant applies only inside its university. On-premise mode also checks the configured university UUID.
+
+| Initial role | Scope | Implemented access |
+| --- | --- | --- |
+| Platform administrator | Platform | Provision universities and invite, list or revoke university administrator grants. Academic access requires a separate university membership and grant. |
+| University administrator | University | Invite and revoke subordinate grants, list manageable grants, read courses and identity audit. |
+| Education manager | University | Read university courses. |
+| Faculty manager | Assigned faculty | Read courses owned by its departments. |
+| Department manager | Assigned department | Read its courses. |
+| Scheduling operator | University or assigned campus, faculty or department | Read courses within matching scope. Courses have no campus ownership. |
+| Professor | University and linked professor | Read their own linked professor record. |
+| Student | University and linked student | Read their own linked student record. |
+| Read-only auditor | University or assigned campus, faculty or department | Read courses within matching scope. Identity audit requires a university-wide grant. |
+
+The shared authorization policy defines export permission for a university administrator and job/file permissions for university administrators, education managers and scheduling operators within their grant scope. There are no export, job or file routes in this phase. Future callers must resolve the resource and scope server-side and use the shared policy. Tests exercise denial for every reserved permission. President approval and publication remain governed by the [rebuild workflow design](docs/rebuild/scheduling-and-workflow.md).
+
+## Legacy permissions reference
+
 University membership is required for university resources. An account can hold several active grants across universities and organizational scopes. Each request uses its current grants. Privileges accumulate within the current university. Access outside that university requires an independent membership and grant.
 
 ## Roles

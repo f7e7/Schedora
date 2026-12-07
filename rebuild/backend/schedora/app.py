@@ -8,16 +8,21 @@ from alembic.script import ScriptDirectory
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException
 
 from schedora.api.errors import http_problem, problem, validation_problem
 from schedora.api.health import health_router
+from schedora.api.identity import identity_router
 from schedora.config import Settings, load_settings
 from schedora.database import Database
+from schedora.identity.auth import Auth, IdentityError
+from schedora.identity.mail import ConfiguredMailer, Mailer
 from schedora.observability import configure_logging
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, mailer: Mailer | None = None) -> FastAPI:
     configuration = settings if settings is not None else load_settings()
     logger = configure_logging(configuration.log_level)
     database = Database(configuration.connection_url())
@@ -29,8 +34,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        logger.info("application_started")
         try:
+            if configuration.environment == "production":
+                with database.engine.connect() as connection:
+                    privileged = connection.scalar(
+                        text(
+                            "SELECT rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb "
+                            "OR pg_has_role(current_user, c.relowner, 'MEMBER') "
+                            "FROM pg_roles JOIN pg_class c "
+                            "ON c.oid = 'public.auth_accounts'::regclass "
+                            "WHERE rolname = current_user"
+                        )
+                    )
+                    if privileged is not False:
+                        raise RuntimeError("API requires a restricted database role")
+            logger.info("application_started")
             yield
         finally:
             database.close()
@@ -38,6 +56,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Schedora", version="0.1.0", lifespan=lifespan)
     app.include_router(health_router(database, head), prefix="/api/v1")
+    app.include_router(
+        identity_router(Auth(database, configuration, mailer or ConfiguredMailer(configuration))),
+        prefix="/api/v1",
+    )
     app.exception_handler(HTTPException)(http_problem)
     app.exception_handler(RequestValidationError)(validation_problem)
 
@@ -54,6 +76,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         started = perf_counter()
         try:
             response = await call_next(request)
+        except IdentityError as error:
+            response = problem(request, error.status, error.code)
+        except IntegrityError:
+            response = problem(request, 409, "conflicting_record")
         except Exception as error:
             logger.error(
                 "request_failed",

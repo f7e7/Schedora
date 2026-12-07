@@ -1,5 +1,11 @@
 # PostgreSQL database schema
 
+## Greenfield Phase 04
+
+Migration `20261208_03` adds global account, session, password recovery and authentication rate-limit tables. The migration also adds university-scoped memberships, grants, invitations and append-only identity audit records. Token digests and TOTP ciphertext have separate columns. Composite foreign keys enforce university-relative organization and personal record links. Active grant and invitation state is persisted in PostgreSQL.
+
+The development migration service provisions a distinct PostgreSQL runtime login. Tenant scope is transaction-local and forced row-level security applies to academic and identity rows. The [permission matrix](PERMISSION_MATRIX.md#greenfield-phase-04) and [security architecture](SECURITY_ARCHITECTURE.md#greenfield-phase-04) define runtime authorization and privileged operating boundaries.
+
 ## Greenfield Phase 03
 
 The rebuild runs its own Alembic chain on PostgreSQL 16. The academic migration `20261208_02` follows the foundation revision `20261208_01`. It creates 39 tables with named constraints and indexes. [Migration](rebuild/backend/schedora/migrations/versions/20261208_02_academic_domain.py)

@@ -22,12 +22,29 @@ services:
       retries: 20
   migrate:
     <<: *backend
-    command: ["alembic", "upgrade", "head"]
+    environment:
+      SCHEDORA_ENVIRONMENT: ${SCHEDORA_ENVIRONMENT:-development}
+      SCHEDORA_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      SCHEDORA_RUNTIME_DATABASE_URL: postgresql+psycopg://schedora_runtime:${SCHEDORA_RUNTIME_PASSWORD:?Set SCHEDORA_RUNTIME_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    command: ["sh", "-c", "alembic upgrade head && python -m schedora.identity.admin provision-runtime"]
     depends_on:
       postgres:
         condition: service_healthy
   api:
     <<: *backend
+    environment:
+      SCHEDORA_ENVIRONMENT: ${SCHEDORA_ENVIRONMENT:-development}
+      SCHEDORA_LOG_LEVEL: ${SCHEDORA_LOG_LEVEL:-INFO}
+      SCHEDORA_CORS_ORIGINS: '${SCHEDORA_CORS_ORIGINS:-[]}'
+      SCHEDORA_DATABASE_URL: postgresql+psycopg://schedora_runtime:${SCHEDORA_RUNTIME_PASSWORD:?Set SCHEDORA_RUNTIME_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      SCHEDORA_AUTH_ORIGIN: ${SCHEDORA_AUTH_ORIGIN:-http://127.0.0.1:5174}
+      SCHEDORA_SECURE_COOKIES: ${SCHEDORA_SECURE_COOKIES:-true}
+      SCHEDORA_DEPLOYMENT_MODE: ${SCHEDORA_DEPLOYMENT_MODE:-saas}
+      SCHEDORA_UNIVERSITY_ID: ${SCHEDORA_UNIVERSITY_ID:-}
+      SCHEDORA_MFA_KEY: ${SCHEDORA_MFA_KEY:-}
+      SCHEDORA_MAIL_DIRECTORY: /mail
+    volumes:
+      - identity-mail:/mail
     ports:
       - "127.0.0.1:${SCHEDORA_API_PORT:-8001}:8000"
     depends_on:
@@ -54,3 +71,4 @@ services:
       retries: 20
 volumes:
   postgres-data:
+  identity-mail:

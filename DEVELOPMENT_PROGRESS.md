@@ -1,5 +1,14 @@
 # Schedora development progress
 
+## Rebuild Phase 04 — Multi-tenancy, identity and access control
+
+- **Status** — Identity and scoped access implemented. Phase 04 acceptance passed locally.
+- **Completed work** — Added SaaS and fixed-university on-premise modes, Argon2id local login, invitation activation, password recovery, hashed revocable sessions, Origin and CSRF checks, database-backed rate limits, optional encrypted TOTP and nine initial roles. Protected university course and personal reads with scoped grants, forced PostgreSQL row-level security and a dedicated runtime database role. Grant revocation invalidates matching pending invitations.
+- **Modified modules** — Added the identity package and API, migration `20261208_03`, restricted-role provisioning and negative integration tests. Updated Compose, CI, [permissions](PERMISSION_MATRIX.md#greenfield-phase-04), [security architecture](SECURITY_ARCHITECTURE.md#greenfield-phase-04), API documentation and the rebuild runbook.
+- **Verification** — Upgraded the isolated Phase 03 database, confirmed zero Alembic drift and verified Compose readiness under the restricted role. Passed 23 Pytest cases including 13 PostgreSQL integration cases. Identity cases cover forged tenants, cross-scope and personal reads, privilege escalation, reserved export/job/file permission denial, grant revocation and pending invitation invalidation, on-premise scope, recovery replay, session expiry, CSRF and MFA replay. Passed Ruff lint and format, strict mypy, five Vitest cases, two desktop/mobile Playwright checks, Prettier, ESLint, TypeScript and the frontend build. FastAPI emitted one upstream OpenTelemetry deprecation warning.
+- **Limitations and remaining work** — Identity currently operates through APIs and the provisioning CLI. Delivery workflows were tested with a controlled mail adapter. Live SMTP and institution-specific deployment remain unverified. OIDC is deferred until a provider requirement is confirmed. Job, file and export routes belong to later phases. Phase 05 requires separate authorization. Core legacy files and the legacy database were preserved.
+- **Commit and push verification** — Locate this commit with `git log -1 --format=%H --fixed-strings --grep="feat(phase-04): implement identity and access control" -- DEVELOPMENT_PROGRESS.md`. Fetch and verify the resulting commit against `origin/codex/schedora-rebuild`.
+
 ## Rebuild Phase 03 — Academic domain model and database architecture
 
 - **Status** — Academic persistence and internal command services implemented. Phase 03 acceptance passed locally.

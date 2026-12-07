@@ -1,5 +1,24 @@
 # Identity and tenant security
 
+## Greenfield Phase 04
+
+### Identity and credential lifecycle
+
+- Local passwords use Argon2id with a 12-character minimum. Platform accounts are provisioned through a database-owner CLI with an interactive password prompt. Browser accounts are activated through emailed one-time invitations. An existing account must prove its password and enrolled MFA before an invitation adds a grant. Invitation redemption checks the inviter's current authority. Invitations expire after two days, and reset codes expire after 30 minutes. Tokens are random and stored as hashes.
+- Session tokens are random, hashed in PostgreSQL and sent in host-only HttpOnly SameSite=Lax cookies. Production requires HTTPS and Secure cookies. The application enforces absolute and idle expiration and revokes sessions on logout, password reset and an MFA change. Unsafe browser requests require the exact configured Origin. Authenticated mutations also require the session CSRF token from the login or session response.
+- PostgreSQL applies per-subject and per-client rate limits to login and recovery, with throttling for invitation acceptance and MFA operations. Password recovery returns the same accepted response for known and unknown accounts. Delivery is scheduled after the response. The application keeps codes and credential inputs out of its logs. Use SMTP with STARTTLS for production. The development spool stores sensitive messages with restrictive permissions.
+- Optional TOTP uses a deployment Fernet key. Pending setup expires after ten minutes. Confirmation and disable require the password and a valid code. Accepted time steps cannot be replayed. Keep the encryption key stable and back it up with credential data. OIDC is deferred until a provider or deployment requirement justifies it.
+
+### Authorization and database isolation
+
+Identity and role grants are evaluated by backend code for each operation. Protected course routes derive faculty and department scope from the stored course and department. Personal profile routes derive identity from the caller's active membership. Path UUIDs and resource selectors are checked against the trusted membership and tenant context. The API has no identity override header. Tenant resources return 404 for inaccessible identifiers. Platform administration gives no general academic read permission. Database foreign keys prevent staff or organizational links across tenants.
+
+Forced PostgreSQL row-level security applies to academic tables and tenant identity tables. The API opens tenant transactions with transaction-local scope. Connections without scope see no tenant rows under the restricted role. The API uses a separate PostgreSQL role from migrations. Runtime column grants prevent setting platform administrator status and the audit table is append-only. Global credential tables are accessed by the identity service. Keep the runtime and migration credentials private and separate. Administrative SQL and PostgreSQL superusers remain trusted operators.
+
+The [permission matrix](PERMISSION_MATRIX.md#greenfield-phase-04) describes current roles and reserved resource permissions. Automated tests use disposable PostgreSQL databases, a restricted runtime role and synthetic identities. They cover forged identifiers, escalation, stale grants and sessions, on-premise scope, password recovery, missing/replayed MFA and database role restrictions.
+
+## Legacy security reference
+
 ## Trust boundaries
 
 A university is a tenant. A browser session identifies an account, and the active membership and grants for the requested university determine access. The tenant UUID in a path is a resource selector. The API ignores tenant headers and resolves organizational scope from PostgreSQL. Separate universities can invite the same account independently. Tenant directory responses contain only account UUIDs and the grants the caller can administer. In on-premise mode the API and worker admit one configured university UUID. Provision a separate database, Redis instance or namespace backed by an isolated ACL, and object store for each on-premise installation.

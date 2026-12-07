@@ -1,0 +1,95 @@
+import argparse
+from getpass import getpass
+
+from psycopg import sql
+from sqlalchemy import select
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import SQLAlchemyError
+
+from schedora.config import Settings, load_settings
+from schedora.database import Database
+from schedora.identity.auth import hash_password, normalize_email
+from schedora.identity.models import Account
+
+
+def provision_runtime(database: Database, settings: Settings) -> None:
+    if settings.runtime_database_url is None:
+        raise ValueError("runtime database URL is required")
+    url = make_url(settings.runtime_database_url.get_secret_value())
+    if not url.username or not url.password or url.username == database.engine.url.username:
+        raise ValueError("runtime database credentials must belong to a separate role")
+    role = sql.Identifier(url.username)
+    with database.engine.begin() as connection:
+        driver = connection.connection.driver_connection
+        flags = connection.exec_driver_sql(
+            "SELECT rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb "
+            "FROM pg_roles WHERE rolname = %s",
+            (url.username,),
+        ).scalar_one_or_none()
+        if flags is None:
+            connection.exec_driver_sql(
+                sql.SQL(
+                    "CREATE ROLE {} LOGIN NOINHERIT PASSWORD {}",
+                )
+                .format(role, sql.Literal(url.password))
+                .as_string(driver)
+            )
+        elif flags:
+            raise RuntimeError("runtime role has elevated PostgreSQL privileges")
+
+        for statement in (
+            "GRANT USAGE ON SCHEMA public TO {}",
+            "GRANT SELECT ON alembic_version, universities, campuses, faculties, departments, "
+            "courses, professors, students TO {}",
+            "GRANT INSERT ON universities TO {}",
+            "GRANT UPDATE (revision) ON universities TO {}",
+            "GRANT SELECT ON auth_accounts TO {}",
+            "GRANT INSERT (id, email, password_hash, disabled_at, mfa_secret, mfa_pending, "
+            "mfa_pending_until, mfa_step) ON auth_accounts TO {}",
+            "GRANT UPDATE (password_hash, mfa_secret, mfa_pending, mfa_pending_until, mfa_step) "
+            "ON auth_accounts TO {}",
+            "GRANT SELECT, INSERT, UPDATE ON auth_sessions, auth_password_recoveries, "
+            "identity_memberships, identity_grants, identity_invitations TO {}",
+            "GRANT SELECT, INSERT ON identity_audit TO {}",
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON auth_rate_limits TO {}",
+        ):
+            connection.exec_driver_sql(sql.SQL(statement).format(role).as_string(driver))
+
+
+def create_platform_admin(database: Database, email: str, password: str) -> None:
+    email = normalize_email(email)
+    with database.sessions.begin() as session:
+        if session.scalar(select(Account.id).where(Account.email == email)) is not None:
+            raise ValueError("account already exists")
+        session.add(
+            Account(email=email, password_hash=hash_password(password), platform_admin=True)
+        )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Provision Schedora identity operations.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("provision-runtime")
+    admin = commands.add_parser("create-platform-admin")
+    admin.add_argument("email")
+    args = parser.parse_args()
+    settings = load_settings()
+    database = Database(settings.connection_url())
+    try:
+        if args.command == "provision-runtime":
+            provision_runtime(database, settings)
+        else:
+            password = getpass("Password: ")
+            if password != getpass("Repeat password: "):
+                parser.error("passwords differ")
+            create_platform_admin(database, args.email, password)
+    except SQLAlchemyError:
+        parser.exit(
+            1, "Identity database operation failed. Check connection and role configuration.\n"
+        )
+    finally:
+        database.close()
+
+
+if __name__ == "__main__":
+    main()

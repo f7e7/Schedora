@@ -1,0 +1,72 @@
+from dataclasses import dataclass
+from enum import StrEnum
+from uuid import UUID
+
+
+class Role(StrEnum):
+    PLATFORM_ADMIN = "platform_admin"
+    UNIVERSITY_ADMIN = "university_admin"
+    EDUCATION_MANAGER = "education_manager"
+    FACULTY_MANAGER = "faculty_manager"
+    DEPARTMENT_MANAGER = "department_manager"
+    SCHEDULING_OPERATOR = "scheduling_operator"
+    PROFESSOR = "professor"
+    STUDENT = "student"
+    AUDITOR = "auditor"
+
+
+class Permission(StrEnum):
+    MEMBERS = "members.manage"
+    CATALOG = "catalog.read"
+    PERSONAL = "personal.read"
+    AUDIT = "audit.read"
+    EXPORT = "export"
+    JOB_READ = "jobs.read"
+    FILE_READ = "files.read"
+    FILE_WRITE = "files.write"
+
+
+READ = frozenset({Permission.CATALOG})
+OPERATIONS = READ | {Permission.JOB_READ, Permission.FILE_READ, Permission.FILE_WRITE}
+PERMISSIONS = {
+    Role.PLATFORM_ADMIN: frozenset(),
+    Role.UNIVERSITY_ADMIN: OPERATIONS | {Permission.MEMBERS, Permission.AUDIT, Permission.EXPORT},
+    Role.EDUCATION_MANAGER: OPERATIONS,
+    Role.FACULTY_MANAGER: READ,
+    Role.DEPARTMENT_MANAGER: READ,
+    Role.SCHEDULING_OPERATOR: OPERATIONS,
+    Role.PROFESSOR: frozenset({Permission.PERSONAL}),
+    Role.STUDENT: frozenset({Permission.PERSONAL}),
+    Role.AUDITOR: READ | {Permission.AUDIT},
+}
+
+
+@dataclass(frozen=True)
+class Scope:
+    campus_id: UUID | None = None
+    faculty_id: UUID | None = None
+    department_id: UUID | None = None
+
+    def covers(self, target: "Scope") -> bool:
+        return all(
+            granted is None or granted == actual
+            for granted, actual in zip(
+                (self.campus_id, self.faculty_id, self.department_id),
+                (target.campus_id, target.faculty_id, target.department_id),
+                strict=True,
+            )
+        )
+
+    def accepts(self, role: Role) -> bool:
+        count = sum(
+            value is not None for value in (self.campus_id, self.faculty_id, self.department_id)
+        )
+        if role is Role.PLATFORM_ADMIN:
+            return False
+        if role is Role.FACULTY_MANAGER:
+            return count == 1 and self.faculty_id is not None
+        if role is Role.DEPARTMENT_MANAGER:
+            return count == 1 and self.department_id is not None
+        if role in {Role.SCHEDULING_OPERATOR, Role.AUDITOR}:
+            return count <= 1
+        return count == 0

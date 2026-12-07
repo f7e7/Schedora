@@ -42,8 +42,20 @@ With the isolated stack running, these commands verify migration drift, run inte
 
 ```sh
 docker compose --env-file .env.example exec -T api alembic check
-docker compose --env-file .env.example exec -T -e SCHEDORA_RUN_ACADEMIC_INTEGRATION=1 api pytest -m integration
-docker compose --env-file .env.example exec -T api python -m schedora.academics.seed --code demo-schedora
+docker compose --env-file .env.example run --rm --no-deps -e SCHEDORA_RUN_ACADEMIC_INTEGRATION=1 migrate pytest -m integration
+docker compose --env-file .env.example run --rm --no-deps migrate python -m schedora.academics.seed --code demo-schedora
 ```
 
 The seed is opt-in. Repeat runs keep existing edits. The [domain model](../DOMAIN_MODEL.md#greenfield-phase-03) and [database schema](../DATABASE_SCHEMA.md#greenfield-phase-03) describe the application and database invariants.
+
+## Identity setup
+
+The migration container provisions the dedicated runtime database role. Create the first platform account from the migration container using an interactive password prompt.
+
+```sh
+docker compose --env-file .env.example run --rm --no-deps migrate python -m schedora.identity.admin create-platform-admin admin@example.test
+```
+
+In SaaS mode the platform account can provision universities and invite their university administrators. For an on-premise API, set `SCHEDORA_DEPLOYMENT_MODE=on_premise` and `SCHEDORA_UNIVERSITY_ID` to the fixed UUID. The platform provision route then uses that UUID and cannot provision a second university. Use the same browser origin configured in `SCHEDORA_AUTH_ORIGIN`. The development stack delivers invitations and resets to its private `identity-mail` volume. Retrieve messages only through authorized local container access.
+
+The checked-in Compose profile is for loopback development. Production requires a restricted database login, an HTTPS origin, Secure cookies, and `SCHEDORA_SMTP_HOST` and `SCHEDORA_SMTP_SENDER` with STARTTLS. Set `SCHEDORA_MFA_KEY` to a protected Fernet key to enable TOTP enrollment. [Security design](../SECURITY_ARCHITECTURE.md#greenfield-phase-04)
