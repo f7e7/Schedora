@@ -40,6 +40,8 @@ Open `/admin` on the frontend to use the Persian academic forms and XLSX bulk pr
 
 The supported versioned workbook catalogs show template downloads and per-row previews. University administrators can export filtered records. [Excel interchange and import policy](../docs/rebuild/excel-interchange.md)
 
+Select a campus academic calendar in `/admin` to preview and record dated sessions. [Calendar setup and recurrence](../docs/rebuild/academic-calendar.md)
+
 ## Academic schema verification
 
 With the isolated stack running, these commands verify migration drift, run integration checks in a disposable PostgreSQL database, and optionally load a synthetic university. Use development credentials with permission to create a test database and temporary role for the integration suite.

@@ -1,5 +1,9 @@
 # PostgreSQL database schema
 
+## Greenfield Phase 07
+
+Migration `20261208_06` adds tenant-scoped working days, time slots and session exceptions. Weeks carry an explicit teaching flag. Recurring sessions accept one-time dates or ISO weekdays and use a local start or a calendar-scoped slot. Occurrences retain a local academic date and a UTC interval. Managed rows carry their nominal source date and remain historically traceable when archived. The active component/start uniqueness rule excludes archived rows. Legacy dated rows retain null source dates and are never overwritten by generation. [Calendar and recurrence](docs/rebuild/academic-calendar.md)
+
 ## Greenfield Phase 06
 
 Migration `20261208_05` adds `academic_workbook_reports`, a tenant-scoped table of row diagnostics with uploader and expiration. It uses forced PostgreSQL row-level security. The API also checks the uploader and current template authorization. Existing `academic_bulk_previews` still binds confirmation to its owner and payload digest. [Excel interchange](docs/rebuild/excel-interchange.md)

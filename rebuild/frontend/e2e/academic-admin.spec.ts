@@ -1,5 +1,77 @@
 import { expect, test } from "@playwright/test";
 
+test("calendar generation submits the reviewed preview fingerprint", async ({
+  page,
+}) => {
+  const tenant = "00000000-0000-4000-8000-000000000003";
+  const calendar = "00000000-0000-4000-8000-000000000004";
+  const base = `/api/v1/universities/${tenant}/admin`;
+  const occurrencePath = `${base}/calendars/${calendar}/occurrences`;
+  const fingerprint = "a".repeat(64);
+  await page.route("**/api/v1/auth/session", async (route) => {
+    await route.fulfill({ json: { csrf_token: "synthetic-browser-csrf" } });
+  });
+  await page.route(`**${base}/catalogs`, async (route) => {
+    await route.fulfill({
+      json: [
+        {
+          key: "academic_calendars",
+          title: "تقویم‌های آموزشی",
+          read_only: false,
+          fields: {},
+        },
+      ],
+    });
+  });
+  await page.route(`**${base}/excel/templates`, async (route) => {
+    await route.fulfill({ json: [] });
+  });
+  await page.route(`**${base}/catalogs/academic_calendars**`, async (route) => {
+    await route.fulfill({
+      json: [{ id: calendar, revision: 1, title: "تقویم نمونه" }],
+    });
+  });
+  await page.route(`**${occurrencePath}/preview`, async (route) => {
+    await route.fulfill({
+      json: {
+        timezone: "Asia/Tehran",
+        fingerprint,
+        problems: [],
+        omitted: [],
+        coverage: [],
+        occurrences: [
+          {
+            session_id: calendar,
+            component_id: tenant,
+            academic_date: "2026-09-07",
+            source_date: "2026-09-07",
+            starts_at: "2026-09-07T08:00:00Z",
+            ends_at: "2026-09-07T09:00:00Z",
+          },
+        ],
+      },
+    });
+  });
+  await page.route(`**${occurrencePath}/generate`, async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ fingerprint });
+    expect(route.request().headers()["x-csrf-token"]).toBe(
+      "synthetic-browser-csrf",
+    );
+    await route.fulfill({
+      json: { created: 1, updated: 0, archived: 0, unchanged: 0 },
+    });
+  });
+  await page.goto("/admin");
+  await page.getByLabel("شناسه دانشگاه").fill(tenant);
+  await page.getByRole("button", { name: "ورود به مدیریت" }).click();
+  await page.getByLabel("فهرست داده‌ها").selectOption("academic_calendars");
+  await page.getByRole("button", { name: "تقویم نمونه" }).click();
+  await page.getByRole("button", { name: "پیش‌نمایش جلسه‌ها" }).click();
+  await expect(page.getByText("Asia/Tehran")).toBeVisible();
+  await page.getByRole("button", { name: "ثبت جلسه‌های تاریخ‌دار" }).click();
+  await expect(page.getByRole("status")).toContainText("ایجاد 1");
+});
+
 test("the workbook preview shows valid and invalid rows and offers the error report", async ({
   page,
 }) => {

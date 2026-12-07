@@ -1,7 +1,7 @@
 from datetime import date, datetime, time
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, Index, String
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Index, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from schedora.academics.base import SemesterRecord, tenant_key, tenant_link
@@ -43,6 +43,42 @@ class AcademicWeek(SemesterRecord):
     starts_on: Mapped[date]
     ends_on: Mapped[date]
     parity: Mapped[str] = mapped_column(String(12))
+    is_teaching: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+
+
+class CalendarWorkingDay(SemesterRecord):
+    __tablename__ = "calendar_working_days"
+    __table_args__ = (
+        tenant_key("id"),
+        tenant_key("semester_id", "id"),
+        tenant_link(
+            "academic_calendars", "semester_id", "calendar_id", target=("semester_id", "id")
+        ),
+        tenant_key("semester_id", "calendar_id", "weekday"),
+        CheckConstraint("weekday BETWEEN 1 AND 7", name="iso_weekday"),
+    )
+
+    calendar_id: Mapped[UUID]
+    weekday: Mapped[int]
+
+
+class CalendarTimeSlot(SemesterRecord):
+    __tablename__ = "calendar_time_slots"
+    __table_args__ = (
+        tenant_key("id"),
+        tenant_key("semester_id", "id"),
+        tenant_link(
+            "academic_calendars", "semester_id", "calendar_id", target=("semester_id", "id")
+        ),
+        tenant_key("semester_id", "calendar_id", "id"),
+        tenant_key("semester_id", "calendar_id", "code"),
+        CheckConstraint("local_end > local_start", name="slot_interval"),
+    )
+
+    calendar_id: Mapped[UUID]
+    code: Mapped[str] = mapped_column(String(32))
+    local_start: Mapped[time]
+    local_end: Mapped[time]
 
 
 class CalendarDay(SemesterRecord):
@@ -50,6 +86,9 @@ class CalendarDay(SemesterRecord):
     __table_args__ = (
         tenant_key("id"),
         tenant_key("semester_id", "id"),
+        tenant_link(
+            "academic_calendars", "semester_id", "calendar_id", target=("semester_id", "id")
+        ),
         tenant_link(
             "academic_weeks",
             "semester_id",
@@ -59,12 +98,13 @@ class CalendarDay(SemesterRecord):
         ),
         tenant_key("semester_id", "calendar_id", "academic_date"),
         CheckConstraint(
-            "kind IN ('instruction', 'makeup', 'holiday', 'closure')", name="calendar_day_kind"
+            "kind IN ('instruction', 'makeup', 'holiday', 'closure', 'derived')",
+            name="calendar_day_kind",
         ),
     )
 
     calendar_id: Mapped[UUID]
-    academic_week_id: Mapped[UUID]
+    academic_week_id: Mapped[UUID | None]
     academic_date: Mapped[date]
     kind: Mapped[str] = mapped_column(String(20))
 
@@ -82,8 +122,24 @@ class RecurringSession(SemesterRecord):
         ),
         tenant_key("semester_id", "component_id", "code"),
         tenant_key("semester_id", "calendar_id", "component_id", "id"),
-        CheckConstraint("pattern IN ('weekly', 'odd', 'even', 'custom')", name="session_pattern"),
+        tenant_link(
+            "calendar_time_slots",
+            "semester_id",
+            "calendar_id",
+            "time_slot_id",
+            target=("semester_id", "calendar_id", "id"),
+        ),
+        CheckConstraint(
+            "pattern IN ('weekly', 'odd', 'even', 'custom', 'once')", name="session_pattern"
+        ),
         CheckConstraint("weekday BETWEEN 1 AND 7", name="iso_weekday"),
+        CheckConstraint(
+            "(pattern = 'once' AND specific_date IS NOT NULL AND weekday IS NULL) OR "
+            "(pattern <> 'once' AND specific_date IS NULL AND weekday IS NOT NULL)",
+            name="session_date_mode",
+        ),
+        CheckConstraint("num_nonnulls(local_start, time_slot_id) = 1", name="session_start_mode"),
+        CheckConstraint("fold IN (0, 1)", name="session_fold"),
         CheckConstraint("planned_minutes > 0", name="session_minutes"),
     )
 
@@ -91,9 +147,12 @@ class RecurringSession(SemesterRecord):
     component_id: Mapped[UUID]
     code: Mapped[str] = mapped_column(String(32))
     pattern: Mapped[str] = mapped_column(String(20))
-    weekday: Mapped[int]
-    local_start: Mapped[time]
+    weekday: Mapped[int | None]
+    specific_date: Mapped[date | None]
+    time_slot_id: Mapped[UUID | None]
+    local_start: Mapped[time | None]
     planned_minutes: Mapped[int]
+    fold: Mapped[int | None]
 
 
 class RecurringSessionWeek(SemesterRecord):
@@ -125,6 +184,38 @@ class RecurringSessionWeek(SemesterRecord):
     academic_week_id: Mapped[UUID]
 
 
+class SessionException(SemesterRecord):
+    __tablename__ = "session_exceptions"
+    __table_args__ = (
+        tenant_key("id"),
+        tenant_key("semester_id", "id"),
+        tenant_link(
+            "recurring_sessions",
+            "semester_id",
+            "recurring_session_id",
+            target=("semester_id", "id"),
+        ),
+        tenant_key("semester_id", "recurring_session_id", "source_date"),
+        CheckConstraint(
+            "(action = 'cancel' AND num_nonnulls(replacement_date, replacement_start, "
+            "replacement_minutes, fold) = 0) OR "
+            "(action = 'reschedule' AND replacement_date IS NOT NULL "
+            "AND replacement_start IS NOT NULL)",
+            name="exception_shape",
+        ),
+        CheckConstraint("replacement_minutes > 0", name="exception_minutes"),
+        CheckConstraint("fold IN (0, 1)", name="exception_fold"),
+    )
+
+    recurring_session_id: Mapped[UUID]
+    source_date: Mapped[date]
+    action: Mapped[str] = mapped_column(String(20))
+    replacement_date: Mapped[date | None]
+    replacement_start: Mapped[time | None]
+    replacement_minutes: Mapped[int | None]
+    fold: Mapped[int | None]
+
+
 class TeachingOccurrence(SemesterRecord):
     __tablename__ = "teaching_occurrences"
     __table_args__ = (
@@ -148,7 +239,27 @@ class TeachingOccurrence(SemesterRecord):
             "recurring_session_id",
             target=("semester_id", "calendar_id", "component_id", "id"),
         ),
-        tenant_key("semester_id", "component_id", "starts_at"),
+        Index(
+            "uq_teaching_occurrence_active_start",
+            "tenant_id",
+            "semester_id",
+            "component_id",
+            "starts_at",
+            unique=True,
+            postgresql_where=text("archived_at IS NULL"),
+        ),
+        Index(
+            "uq_teaching_occurrence_recurring_source",
+            "tenant_id",
+            "semester_id",
+            "recurring_session_id",
+            "source_date",
+            unique=True,
+            postgresql_where=text("source_date IS NOT NULL"),
+        ),
+        CheckConstraint(
+            "source_date IS NULL OR recurring_session_id IS NOT NULL", name="occurrence_source"
+        ),
         Index(
             "ix_teaching_occurrences_semester_id_academic_date",
             "tenant_id",
@@ -162,5 +273,6 @@ class TeachingOccurrence(SemesterRecord):
     component_id: Mapped[UUID]
     recurring_session_id: Mapped[UUID | None]
     academic_date: Mapped[date]
+    source_date: Mapped[date | None]
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

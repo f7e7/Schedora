@@ -225,6 +225,20 @@ class AcademicService:
                 recurring = repo.require(RecurringSession, recurring_session_id)
                 if (recurring.calendar_id, recurring.component_id) != (calendar_id, component_id):
                     raise ValueError("recurring session must match the occurrence")
+            overlap = session.scalar(
+                select(TeachingOccurrence.id)
+                .where(
+                    TeachingOccurrence.tenant_id == tenant,
+                    TeachingOccurrence.semester_id == semester.id,
+                    TeachingOccurrence.component_id == component_id,
+                    TeachingOccurrence.archived_at.is_(None),
+                    TeachingOccurrence.starts_at < ends_at,
+                    TeachingOccurrence.ends_at > starts_at,
+                )
+                .limit(1)
+            )
+            if overlap is not None:
+                raise ValueError("occurrence overlaps an existing component session")
             assignments = session.scalars(
                 select(TeachingAssignment).where(
                     TeachingAssignment.tenant_id == tenant,

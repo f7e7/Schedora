@@ -77,6 +77,7 @@ def provision_runtime(database: Database, settings: Settings) -> None:
             "GRANT SELECT, INSERT ON academic_changes TO {}",
             "GRANT SELECT, INSERT, UPDATE ON academic_bulk_previews TO {}",
             "GRANT SELECT, INSERT, DELETE ON academic_workbook_reports TO {}",
+            "GRANT INSERT, UPDATE ON teaching_occurrences TO {}",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON auth_rate_limits TO {}",
         ):
             connection.exec_driver_sql(sql.SQL(statement).format(role).as_string(driver))

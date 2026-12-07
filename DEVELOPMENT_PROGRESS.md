@@ -1,5 +1,14 @@
 # Schedora development progress
 
+## Rebuild Phase 07 — Academic calendar and recurring sessions
+
+- **Status** — Campus calendars and full-semester occurrence generation implemented.
+- **Completed work** — Added configurable local working days, teaching weeks, holidays, closures, makeup days and time slots. Weekly, odd, even, custom and one-time rules expand into dated UTC intervals with explicit timezone handling. Exceptions cancel or move occurrences. The preview shows omissions, contact minutes and overlaps. Generation checks the preview fingerprint, preserves manually recorded occurrences and audits material changes.
+- **Modified modules** — Updated academic models, validation, occurrence services, API routes and the Persian administration workspace. Added migration `20261208_06` and recurrence, PostgreSQL and browser tests. Updated the [calendar guide](docs/rebuild/academic-calendar.md), roadmap, traceability, API and schema documentation.
+- **Verification** — Passed 50 Pytest cases, including 22 PostgreSQL integration cases, and eight desktop/mobile Playwright checks. Verified isolated Compose startup, migration head and zero Alembic drift. Passed Ruff lint and format, strict mypy, five Vitest cases, Prettier, ESLint, TypeScript and the frontend build. The calendar browser checks used intercepted API responses. FastAPI emitted one upstream OpenTelemetry deprecation warning.
+- **Limitations and remaining work** — Occurrence overlap checks cover the same course component and shared professors. Room, student and shared-resource feasibility remain part of independent scheduling validation. Campuses configure their own working days and weeks. Phase 08 requires separate authorization. Legacy application files and the legacy database were preserved.
+- **Commit and push verification** — Locate this commit with `git log -1 --format=%H --fixed-strings --grep="feat(phase-07): implement academic calendar and recurrence" -- DEVELOPMENT_PROGRESS.md`. Fetch and verify the resulting commit against `origin/codex/schedora-rebuild`.
+
 ## Rebuild Phase 06 — Excel import and export
 
 - **Status** — Versioned Excel interchange implemented. Phase 06 acceptance passed locally.

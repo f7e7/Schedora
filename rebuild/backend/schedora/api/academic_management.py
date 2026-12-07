@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
+from schedora.academics.calendar_service import CalendarService
 from schedora.academics.excel import MAX_WORKBOOK_BYTES, workbook_commands
 from schedora.academics.interchange import AcademicInterchange
 from schedora.academics.management import MAX_BATCH, AcademicManagement
@@ -37,6 +38,11 @@ class ExportFilters(BaseModel):
     filters: dict[str, object] = Field(default_factory=dict, max_length=8)
 
 
+class GenerationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    fingerprint: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
 async def workbook_body(request: Request) -> bytes:
     content = bytearray()
     async for chunk in request.stream():
@@ -61,6 +67,32 @@ def academic_router(
 ) -> APIRouter:
     router = APIRouter(prefix="/universities/{university_id}/admin", tags=["academic management"])
     interchange = AcademicInterchange(management)
+    calendars = CalendarService(management.access)
+
+    @router.get("/calendars/{calendar_id}/occurrences/preview")
+    def calendar_preview(
+        university_id: UUID,
+        calendar_id: UUID,
+        principal: Annotated[Principal, Depends(current)],
+    ) -> dict[str, object]:
+        return calendars.preview(principal, university_id, calendar_id)
+
+    @router.get("/calendars/{calendar_id}/occurrences")
+    def calendar_occurrences(
+        university_id: UUID,
+        calendar_id: UUID,
+        principal: Annotated[Principal, Depends(current)],
+    ) -> list[dict[str, object]]:
+        return calendars.occurrences(principal, university_id, calendar_id)
+
+    @router.post("/calendars/{calendar_id}/occurrences/generate")
+    def calendar_generate(
+        university_id: UUID,
+        calendar_id: UUID,
+        request: GenerationRequest,
+        principal: Annotated[Principal, Depends(write)],
+    ) -> dict[str, object]:
+        return calendars.generate(principal, university_id, calendar_id, request.fingerprint)
 
     @router.get("/excel/templates")
     def excel_templates(

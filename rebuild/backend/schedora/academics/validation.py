@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, time
 from decimal import Decimal
 from functools import lru_cache
 from typing import Annotated, Any, Literal
@@ -18,7 +18,16 @@ from sqlalchemy import Numeric, String, Table, inspect
 from schedora.academics import catalog as c
 from schedora.academics import teaching as t
 from schedora.academics.base import VersionedRecord
-from schedora.academics.calendar import AcademicCalendar
+from schedora.academics.calendar import (
+    AcademicCalendar,
+    AcademicWeek,
+    CalendarDay,
+    CalendarTimeSlot,
+    CalendarWorkingDay,
+    RecurringSession,
+    RecurringSessionWeek,
+    SessionException,
+)
 from schedora.identity.auth import IdentityError
 
 CATALOGS: dict[str, tuple[type[VersionedRecord], str]] = {
@@ -56,6 +65,13 @@ CATALOGS: dict[str, tuple[type[VersionedRecord], str]] = {
     "teaching_assignments": (t.TeachingAssignment, "تخصیص استاد"),
     "workload_allocations": (t.WorkloadAllocation, "واحد موظفی"),
     "academic_calendars": (AcademicCalendar, "تقویم‌های آموزشی"),
+    "academic_weeks": (AcademicWeek, "هفته‌های آموزشی"),
+    "calendar_days": (CalendarDay, "تعطیلی‌ها و روزهای استثنا"),
+    "calendar_working_days": (CalendarWorkingDay, "روزهای کاری"),
+    "calendar_time_slots": (CalendarTimeSlot, "بازه‌های زمانی"),
+    "recurring_sessions": (RecurringSession, "جلسات آموزشی"),
+    "recurring_session_weeks": (RecurringSessionWeek, "هفته‌های انتخابی"),
+    "session_exceptions": (SessionException, "استثناهای جلسات"),
 }
 SYSTEM_FIELDS = frozenset({"id", "tenant_id", "revision", "archived_at"})
 Action = Literal["create", "update", "archive"]
@@ -116,7 +132,7 @@ def fields_for(model: type[VersionedRecord]) -> dict[str, dict[str, object]]:
         )
         fields[column.key] = {
             "type": column.type.python_type.__name__,
-            "required": not column.nullable,
+            "required": not column.nullable and column.server_default is None,
             "reference": reference,
         }
     return fields
@@ -147,9 +163,15 @@ def field_adapter(model: type[VersionedRecord], name: str) -> TypeAdapter[Any]:
             ]
         )
     if column.type.python_type is int:
+        if name == "fold":
+            return TypeAdapter(Annotated[int, Field(ge=0, le=1)])
         return TypeAdapter(Annotated[int, Field(gt=0, le=2147483647)])
+    if column.type.python_type is bool:
+        return TypeAdapter(bool)
     if column.type.python_type is date:
         return TypeAdapter(date)
+    if column.type.python_type is time:
+        return TypeAdapter(time)
     return TypeAdapter(UUID)
 
 
@@ -165,9 +187,12 @@ def normalized_values(
             normalized[key] = None
             continue
         try:
-            if isinstance(raw, bool):
+            if isinstance(raw, bool) and columns[key].type.python_type is not bool:
                 raise ValueError("boolean input is unsupported")
-            normalized[key] = field_adapter(model, key).validate_python(raw)
+            value = field_adapter(model, key).validate_python(raw)
+            if isinstance(value, time) and value.tzinfo is not None:
+                raise ValueError("calendar clock times must be local")
+            normalized[key] = value
         except (ValidationError, ValueError):
             raise InputError(422, "invalid_field", key) from None
     if create:
@@ -175,6 +200,7 @@ def normalized_values(
             if (
                 column.key not in SYSTEM_FIELDS
                 and not column.nullable
+                and column.server_default is None
                 and column.key not in normalized
             ):
                 raise InputError(422, "required_field", column.key)

@@ -12,6 +12,8 @@ Phase 05 administrative catalogs use revision-aware mutations and shared form, J
 
 Phase 06 adds the versioned template, upload preview, error report and filtered export endpoints under the university administration prefix. See [Excel interchange](docs/rebuild/excel-interchange.md#api) for the upload headers, limits and result contracts.
 
+Phase 07 adds [calendar occurrence preview, generation and active reads](docs/rebuild/academic-calendar.md#api) under the university administration prefix. Confirmation uses a preview fingerprint and blocks stale plans or overlapping occurrences.
+
 ## Legacy API reference
 
 ## Interface

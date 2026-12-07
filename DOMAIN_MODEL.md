@@ -1,5 +1,9 @@
 # Academic domain model
 
+## Greenfield Phase 07
+
+Academic calendar rules are scoped to a campus and semester, with explicit working weekdays, teaching weeks, local time slots and dated exceptions. Recurring sessions materialize actual teaching intervals. An occurrence's original date identifies it across rescheduling, while its academic date identifies where it falls in the campus calendar. [Calendar and recurrence](docs/rebuild/academic-calendar.md)
+
 ## Greenfield Phase 03
 
 The [rebuild academic package](rebuild/backend/schedora/academics) implements tenant-scoped academic records and command services. The [database schema](DATABASE_SCHEMA.md#greenfield-phase-03) describes the realized PostgreSQL constraints.

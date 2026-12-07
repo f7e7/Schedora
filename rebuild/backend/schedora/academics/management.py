@@ -1,6 +1,6 @@
 import hashlib
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -14,7 +14,14 @@ from sqlalchemy.sql.elements import ColumnElement
 from schedora.academics import catalog as c
 from schedora.academics import teaching as t
 from schedora.academics.base import TenantRecord, VersionedRecord
-from schedora.academics.calendar import AcademicCalendar, TeachingOccurrence
+from schedora.academics.calendar import (
+    AcademicCalendar,
+    AcademicWeek,
+    CalendarDay,
+    RecurringSession,
+    SessionException,
+    TeachingOccurrence,
+)
 from schedora.academics.management_models import AcademicChange, BulkPreview
 from schedora.academics.repository import AcademicRecordNotFound, AcademicRepository
 from schedora.academics.service import AcademicService
@@ -316,6 +323,19 @@ class AcademicManagement:
                 for key, value in values.items():
                     if key == "semester_id" and value != getattr(record, key):
                         raise InputError(422, "immutable_field", key)
+                    if isinstance(record, AcademicCalendar) and key in {"campus_id", "timezone"}:
+                        if value != getattr(record, key):
+                            with session.no_autoflush:
+                                dated = session.scalar(
+                                    select(TeachingOccurrence.id)
+                                    .where(
+                                        TeachingOccurrence.tenant_id == tenant,
+                                        TeachingOccurrence.calendar_id == record.id,
+                                    )
+                                    .limit(1)
+                                )
+                            if dated is not None:
+                                raise InputError(409, "calendar_has_occurrences", key)
                     if (
                         isinstance(record, t.TeachingAssignment)
                         and key in {"component_id", "professor_id", "employment_id"}
@@ -453,6 +473,8 @@ class AcademicManagement:
                     element.parent == getattr(record, element.column.key)
                     for element in constraint.elements
                 ]
+                if isinstance(record, RecurringSession) and child.name == "teaching_occurrences":
+                    conditions.append(child.c.source_date.is_(None))
                 if (
                     session.scalar(
                         select(child.c.id)
@@ -494,6 +516,27 @@ class AcademicManagement:
                 ZoneInfo(record.timezone)
             except (ZoneInfoNotFoundError, ValueError):
                 raise InputError(422, "invalid_timezone", "timezone") from None
+        if isinstance(record, CalendarDay) and record.kind == "derived":
+            raise InputError(422, "reserved_calendar_day_kind", "kind")
+        if isinstance(record, (AcademicWeek, CalendarDay, RecurringSession, SessionException)):
+            term = session.get(c.Semester, record.semester_id)
+            if term is None:
+                raise InputError(422, "invalid_reference", "semester_id")
+            dates: tuple[object, ...]
+            if isinstance(record, AcademicWeek):
+                dates = (record.starts_on, record.ends_on)
+                if (record.ends_on - record.starts_on).days > 6:
+                    raise InputError(422, "invalid_teaching_week", "ends_on")
+            elif isinstance(record, CalendarDay):
+                dates = (record.academic_date,)
+            elif isinstance(record, RecurringSession):
+                dates = (record.specific_date,)
+            else:
+                dates = (record.source_date, record.replacement_date)
+            if any(
+                isinstance(day, date) and not term.starts_on <= day <= term.ends_on for day in dates
+            ):
+                raise InputError(422, "calendar_date_outside_term")
         if isinstance(record, c.CurriculumCourse):
             self._protect_curriculum(session, tenant, record)
         if isinstance(record, c.Semester):

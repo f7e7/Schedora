@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import CalendarPanel from "./calendar-panel";
 
 type FieldInfo = { type: string; required: boolean; reference: string | null };
 type Catalog = {
@@ -35,12 +36,51 @@ type Preview = {
   rows?: { row: number; valid: boolean; values: Record<string, string> }[];
 };
 
+const calendarChoices: Record<string, Record<string, string>> = {
+  "academic_weeks.is_teaching": { true: "آموزشی", false: "غیرآموزشی" },
+  "academic_weeks.parity": { odd: "فرد", even: "زوج" },
+  "calendar_days.kind": {
+    instruction: "روز آموزشی",
+    makeup: "جبرانی",
+    holiday: "تعطیل رسمی",
+    closure: "تعطیلی دانشگاه",
+  },
+  "recurring_sessions.pattern": {
+    weekly: "هفتگی",
+    odd: "هفته فرد",
+    even: "هفته زوج",
+    custom: "هفته‌های انتخابی",
+    once: "یک‌باره",
+  },
+  "session_exceptions.action": { cancel: "لغو", reschedule: "جابه‌جایی" },
+};
+
 const labels: Record<string, string> = {
   code: "کد",
   name: "نام",
   title: "عنوان",
   display_name: "نام نمایشی",
   timezone: "منطقه زمانی",
+  calendar_id: "شناسه تقویم",
+  academic_week_id: "شناسه هفته آموزشی",
+  recurring_session_id: "شناسه جلسه",
+  number: "شماره هفته",
+  parity: "زوج یا فرد",
+  is_teaching: "هفته آموزشی",
+  academic_date: "تاریخ آموزشی",
+  weekday: "شماره روز هفته (دوشنبه ۱)",
+  local_start: "ساعت شروع محلی",
+  local_end: "ساعت پایان محلی",
+  time_slot_id: "شناسه بازه زمانی",
+  pattern: "الگوی تکرار",
+  planned_minutes: "مدت جلسه به دقیقه",
+  specific_date: "تاریخ جلسه یک‌باره",
+  source_date: "تاریخ اصلی جلسه",
+  replacement_date: "تاریخ جایگزین",
+  replacement_start: "ساعت شروع جایگزین",
+  replacement_minutes: "مدت جایگزین به دقیقه",
+  action: "نوع استثنا",
+  fold: "نوبت ساعت تکراری (۰ یا ۱)",
   faculty_id: "شناسه دانشکده",
   department_id: "شناسه گروه آموزشی",
   campus_id: "شناسه پردیس",
@@ -83,6 +123,13 @@ const labels: Record<string, string> = {
 };
 
 const messages: Record<string, string> = {
+  calendar_preview_changed:
+    "تقویم تغییر کرده است. پیش‌نمایش را دوباره اجرا کنید.",
+  calendar_has_conflicts: "تداخل‌ها و خطاهای تقویم را پیش از ثبت برطرف کنید.",
+  calendar_has_occurrences:
+    "برای تغییر منطقه زمانی یا پردیس، تقویم جدید بسازید.",
+  calendar_date_outside_term: "تاریخ باید در بازه نیم‌سال باشد.",
+  invalid_teaching_week: "بازه هفته آموزشی باید حداکثر هفت روز باشد.",
   duplicate_record: "رکوردی با همین مشخصات وجود دارد.",
   invalid_reference: "شناسه مرجع معتبر یا در دسترس نیست.",
   invalid_field: "قالب مقدار واردشده معتبر نیست.",
@@ -465,26 +512,58 @@ function Workspace({
               key={`${catalog.key}:${entry?.id ?? "new"}`}
               onSubmit={(event) => save(event, catalog)}
             >
-              {Object.entries(catalog.fields).map(([key, field]) => (
-                <label key={key}>
-                  {labels[key] ?? key}
-                  <input
-                    name={key}
-                    required={field.required}
-                    readOnly={catalog.read_only}
-                    dir={
-                      field.reference || field.type !== "str" ? "ltr" : "auto"
-                    }
-                    type={field.type === "date" ? "date" : "text"}
-                    inputMode={
-                      ["int", "Decimal"].includes(field.type)
-                        ? "decimal"
-                        : "text"
-                    }
-                    defaultValue={String(entry?.[key] ?? "")}
-                  />
-                </label>
-              ))}
+              {Object.entries(catalog.fields).map(([key, field]) => {
+                const choices = calendarChoices[`${catalog.key}.${key}`];
+                const value = String(
+                  entry?.[key] ?? (field.type === "bool" ? true : ""),
+                );
+                return (
+                  <label key={key}>
+                    {labels[key] ?? key}
+                    {choices ? (
+                      <select
+                        name={key}
+                        required={field.required}
+                        disabled={catalog.read_only}
+                        defaultValue={value}
+                      >
+                        <option value="">انتخاب کنید</option>
+                        {value === "derived" && (
+                          <option value="derived">روز تولیدشده</option>
+                        )}
+                        {Object.entries(choices).map(([choice, label]) => (
+                          <option key={choice} value={choice}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        name={key}
+                        required={field.required}
+                        readOnly={catalog.read_only}
+                        dir={
+                          field.reference || field.type !== "str"
+                            ? "ltr"
+                            : "auto"
+                        }
+                        type={
+                          field.type === "date" || field.type === "time"
+                            ? field.type
+                            : "text"
+                        }
+                        step={field.type === "time" ? 1 : undefined}
+                        inputMode={
+                          ["int", "Decimal"].includes(field.type)
+                            ? "decimal"
+                            : "text"
+                        }
+                        defaultValue={value}
+                      />
+                    )}
+                  </label>
+                );
+              })}
               {!catalog.read_only && <button disabled={busy}>ذخیره</button>}
               {entry && !catalog.read_only && (
                 <div className="record-actions">
@@ -516,6 +595,18 @@ function Workspace({
               )}
             </form>
           </section>
+          {catalog.key === "academic_calendars" &&
+            entry &&
+            !catalog.read_only && (
+              <CalendarPanel
+                key={entry.id}
+                path={`${base}/calendars/${entry.id}/occurrences`}
+                headers={headers}
+                busy={busy}
+                perform={perform}
+                request={request}
+              />
+            )}
           {!catalog.read_only && catalog.key !== "universities" && (
             <section>
               <h2>ورود گروهی از اکسل</h2>

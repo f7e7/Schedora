@@ -12,7 +12,7 @@ Each phase needs its own authorization and commit. Existing progress on the lega
 | 04 | Identity and scoped access. Verify multi-role grants, revocation, unauthorized direct requests and tenant isolation. |
 | 05 | [Academic data management](academic-data-management.md), scoped CRUD, shared form/API/XLSX validation and atomic bulk preview and confirmation. Verify concurrent edits, audit, duplicate handling, references and denied operations. |
 | 06 | [Versioned Excel interchange](excel-interchange.md), scoped error reports and filtered exports. Verify shared diagnostics, input bounds, formula safety, preview isolation and atomic imports. |
-| 07 | Academic terms and calendar. Verify working days, time slots, instructional recurrence and makeups. |
+| 07 | [Academic calendar and recurrence](academic-calendar.md). Verify campus calendars, working days, time slots, parity, exceptions, full-term occurrence materialization and overlap checks. |
 | 08 | Institutional policies. Verify approvals, effective scope, budget bounds and precedence conflicts. |
 | 09 | Explainable rule evaluation. Verify the source and version of each derived fact or warning. |
 | 10 | Full-semester model inputs and independent validator. Verify contact minutes, qualification, availability, overlaps, capacity and distinct-course counting with synthetic edge cases. |
