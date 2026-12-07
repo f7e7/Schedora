@@ -38,3 +38,4 @@ files = ["schedora", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["integration: isolated PostgreSQL integration checks"]

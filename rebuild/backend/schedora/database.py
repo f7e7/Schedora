@@ -1,10 +1,22 @@
-from sqlalchemy import create_engine, text
+from collections.abc import Iterator
+from contextlib import contextmanager
+from uuid import UUID
+
+from sqlalchemy import MetaData, create_engine, text
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
 class Base(DeclarativeBase):
-    pass
+    metadata = MetaData(
+        naming_convention={
+            "pk": "pk_%(table_name)s",
+            "fk": "fk_%(table_name)s_%(column_0_N_name)s_%(referred_table_name)s",
+            "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+            "ck": "ck_%(table_name)s_%(constraint_name)s",
+            "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+        }
+    )
 
 
 class Database:
@@ -16,6 +28,15 @@ class Database:
             connect_args={"connect_timeout": 2, "options": "-c statement_timeout=2000"},
         )
         self.sessions = sessionmaker(self.engine, class_=Session)
+
+    @contextmanager
+    def tenant_transaction(self, tenant_id: UUID) -> Iterator[Session]:
+        with self.sessions.begin() as session:
+            session.execute(
+                text("SELECT set_config('schedora.tenant_id', :tenant, true)"),
+                {"tenant": str(tenant_id)},
+            )
+            yield session
 
     def migration_revision(self) -> str | None:
         with self.engine.connect() as connection:

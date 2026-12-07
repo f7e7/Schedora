@@ -6,6 +6,8 @@ The Phase 02 application lives in [rebuild](rebuild/README.md), with independent
 
 The stack starts PostgreSQL, runs the Alembic migration service, starts the API, then starts the frontend after API readiness. Readiness verifies the database's declared migration revision. The initial revision establishes Alembic history for the rebuild schema. Scheduling workers, Redis and Celery are deferred until an actual workload exists. The [technical design](docs/rebuild/technical-design.md) describes the planned modular boundaries.
 
+Phase 03 adds the [academic domain](DOMAIN_MODEL.md#greenfield-phase-03), [PostgreSQL schema](DATABASE_SCHEMA.md#greenfield-phase-03), and internal transactional application commands under the same backend package.
+
 ## Legacy architecture reference
 
 Schedora is a modular monolith with one PostgreSQL database and one backend codebase. FastAPI serves the versioned API. Celery workers run the same application code in separate processes, with Redis for transport. React and Vite serve the development frontend. Docker Compose manages the service topology.

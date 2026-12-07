@@ -1,5 +1,25 @@
 # PostgreSQL database schema
 
+## Greenfield Phase 03
+
+The rebuild runs its own Alembic chain on PostgreSQL 16. The academic migration `20261208_02` follows the foundation revision `20261208_01`. It creates 39 tables with named constraints and indexes. [Migration](rebuild/backend/schedora/migrations/versions/20261208_02_academic_domain.py)
+
+| Family | Tables and keys |
+| --- | --- |
+| Organization and terms | `universities`, `campuses`, `faculties`, `departments`, `educational_groups`, `degree_levels`, `academic_programs`, `academic_years`, `semesters`. Internal codes have university- or parent-scoped uniqueness. Academic years and semesters have ordered dates. |
+| Curriculum and people | `curriculum_versions`, `curriculum_courses`, `admission_cohorts`, `courses`, `course_relationships`, `students`, `professors`, `employment_types`, `professor_employments`, `professor_qualifications`. Composite program/curriculum keys constrain cohorts. Appointment and qualification windows have ordered dates. |
+| Teaching and groups | `offerings`, `sections`, `session_components`, `enrollments`, `student_groups`, `student_subgroups`, `group_memberships`, `subgroup_memberships`, `component_audiences`. Key indexes support courses and students within a semester. Subgroup links include the parent group and the enrolled member. |
+| Facilities and assignments | `teaching_spaces`, `shared_resources`, `component_resources`, `teaching_assignments`, `workload_allocations`. Positive capacity and quantity constraints apply where defined. An assignment's appointment must belong to its professor. Workload credits are `numeric(9,3)` independently of course credits `numeric(7,2)`. |
+| Calendars and occurrences | `academic_calendars`, `academic_weeks`, `calendar_days`, `recurring_sessions`, `recurring_session_weeks`, `teaching_occurrences`. The occurrence date references a recorded calendar day. A recurrence link must match term, calendar and component. Occurrences use `timestamptz` intervals, with date and component lookup indexes. |
+
+Academic tables use UUID keys. Scope columns are part of foreign keys to tenant-owned and semester-owned rows. Referenced entities use restrictive deletion. The migration forces row-level security using the transaction-local university identifier. An absent scope yields no accessible academic rows for the restricted role. PostgreSQL superusers and roles with bypass privileges remain outside that guarantee. The development Compose account provisions the database, and Phase 04 will establish the authenticated runtime role boundary.
+
+SQLAlchemy version counters detect concurrent ORM writes. Commands requiring an expected revision also lock the target before comparison. Archive timestamps preserve referenced catalog records while excluding them from active repository reads. Database triggers reject truncation across the academic schema. They also reject deletes from historical relations including curricula, cohorts, term offerings and enrollments, teaching assignments, occurrences, and workload allocations. Run downgrades only on disposable databases or with an approved recovery plan because an Alembic downgrade removes the phase's schema.
+
+The synthetic seed uses deterministic IDs, a tenant advisory lock, and inserts missing records without overwriting edits. The [rebuild runbook](rebuild/README.md#academic-schema-verification) provides the exact seed and test commands. Integration tests create their own disposable database and temporary restricted role on the configured development test server.
+
+## Legacy schema reference
+
 Phase 03 adds the academic and scheduling domain to the existing PostgreSQL 16 development stack. The [SQLAlchemy model package](backend/schedora/persistence/models) owns mappings. Alembic revision `20261203_02` contains standalone schema DDL and database guards.
 
 ## Table families

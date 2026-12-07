@@ -1,5 +1,14 @@
 # Schedora development progress
 
+## Rebuild Phase 03 — Academic domain model and database architecture
+
+- **Status** — Academic persistence and internal command services implemented. Phase 03 acceptance passed locally.
+- **Completed work** — Added 39 normalized PostgreSQL tables across academic catalogs, curricula, people, enrollment, facilities, calendars, recurring sessions, teaching assignments and workload. Added tenant and semester foreign keys, restrictive deletion, scoped row policies, archive state and optimistic revisions. Added course, semester, enrollment, professor assignment, occurrence and workload commands plus deterministic synthetic seed data.
+- **Modified modules** — Added `rebuild/backend/schedora/academics/`, migration `20261208_02` and PostgreSQL integration tests. Updated the rebuild CI workflow and runbook, [domain model](DOMAIN_MODEL.md#greenfield-phase-03), [database schema](DATABASE_SCHEMA.md#greenfield-phase-03) and [architecture](ARCHITECTURE.md).
+- **Verification** — Upgraded the isolated Phase 02 database to revision `20261208_02`, confirmed zero Alembic drift and verified stack startup. Passed 19 Pytest cases including nine PostgreSQL integration cases covering upgrade/downgrade/re-upgrade in a disposable database, synthetic replay, relationship integrity, scoped access, stale revisions, history protections and qualification. Passed Ruff lint and format, strict mypy, five Vitest cases, two desktop/mobile Playwright checks, Prettier, ESLint, TypeScript and the frontend build. FastAPI emitted one upstream OpenTelemetry deprecation warning.
+- **Limitations and remaining work** — Academic commands are internal. Authenticated scope resolution and restricted runtime grants enter Phase 04. Calendar expansion, institutional credit formulas and scheduling are later phases. The legacy database and application were preserved.
+- **Commit and push verification** — Locate this commit with `git log -1 --format=%H --fixed-strings --grep="feat(phase-03): implement academic domain models" -- DEVELOPMENT_PROGRESS.md`. Fetch and verify the resulting commit against `origin/codex/schedora-rebuild`.
+
 ## Rebuild Phase 02 — Requirements reconciliation and application foundation
 
 - **Status** — Reconciliation and foundation acceptance passed locally.

@@ -1,5 +1,44 @@
 # Academic domain model
 
+## Greenfield Phase 03
+
+The [rebuild academic package](rebuild/backend/schedora/academics) implements tenant-scoped academic records and command services. The [database schema](DATABASE_SCHEMA.md#greenfield-phase-03) describes the realized PostgreSQL constraints.
+
+```mermaid
+flowchart TD
+  University --> Campus
+  University --> Faculty --> Department --> Program
+  Department --> EducationalGroup
+  DegreeLevel --> Program
+  Program --> CurriculumVersion --> AdmissionCohort --> Student
+  CurriculumVersion --> CurriculumCourse --> Course
+  AcademicYear --> Semester --> Offering
+  Course --> Offering --> Section --> SessionComponent
+  Student --> Enrollment --> Section
+  Semester --> StudentGroup --> StudentSubgroup
+  Student --> GroupMembership --> StudentGroup
+  Student --> SubgroupMembership --> StudentSubgroup
+  Campus --> AcademicCalendar --> AcademicWeek --> CalendarDay
+  SessionComponent --> RecurringSession --> TeachingOccurrence
+  CalendarDay --> TeachingOccurrence
+  Professor --> ProfessorEmployment --> TeachingAssignment
+  Professor --> ProfessorQualification
+  SessionComponent --> TeachingAssignment --> WorkloadAllocation
+  Campus --> TeachingSpace
+  Campus --> SharedResource --> ComponentResource --> SessionComponent
+```
+
+- A university owns campuses, faculties, departments and institutional catalogs. An educational group is an academic unit within a department. A student group is a semester population under a program, with an optional admission cohort.
+- Curriculum versions belong to one program. A cohort pins one version of its program. Ordered curriculum version numbers and effective dates are explicit. Curriculum membership records required and elective courses. Prerequisite, corequisite and equivalency records carry distinct relationship kinds. They confer no teaching merge or waiver authority.
+- A term offering has a campus, owning department and catalog course. Parallel sections contain components with required contact minutes. Member and enrollment relations serve different purposes. Subgroup membership requires a matching parent membership. A component audience targets a group or practical subgroup. Spaces distinguish classrooms, laboratories and workshops. Shared resource pools store counts separately from room capacity.
+- A professor has one or more dated appointments and narrowly scoped dated course/component qualifications. Assignment commands verify the professor's appointment and every known occurrence date. If dates are pending, the command requires coverage through the term. Inserting a later occurrence rechecks active assignments under the same component lock.
+- **Academic credits** are decimal course catalog units. **Teaching workload credits** are separate decimal allocations with an explicit basis. **Required contact minutes** are integer obligations recorded per session component. **Occurrences** are individual dated intervals with a calendar and optional recurrence source. No conversion between these quantities is inferred.
+- Calendars belong to a campus and term and carry a time zone and revision sequence. Weeks hold explicit parity. Dated entries identify instruction, makeups, holidays and closures. Recurring sessions record weekday, local start, planned minutes and a pattern, with explicit week links for custom recurrence. Recurrence expansion, working-day and slot administration, contact-time reconciliation, scheduling and institutional workload policy evaluation are later phases.
+
+The internal commands accept a trusted university context and run in a scoped transaction. Identity and HTTP authorization are later phases. The model supplies structural invariants for future workflows, including policy approvals and curriculum governance.
+
+## Legacy domain reference
+
 A university is a tenant. Its academic hierarchy, people, rooms, policy and semester data, and schedule records belong to that university. A campus describes where teaching occurs. Faculty and department describe academic ownership. Departments can participate in offerings and share resource pools across the university.
 
 ## Academic structure and enrollment
