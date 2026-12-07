@@ -1,5 +1,14 @@
 # Schedora development progress
 
+## Rebuild Phase 01 — Product and technical documentation
+
+- **Status** — Documentation phase complete on the dedicated rebuild branch. The existing Phase 00–04 records below describe the legacy implementation.
+- **Completed work** — Established the [rebuild specification](docs/rebuild/README.md), covering product requirements, institutional decisions, architecture, schema, API, CP-SAT, independent validation, Match Score, permissions, global approval, Persian UI and phased acceptance gates.
+- **Modified files** — Added four documents under `docs/rebuild/` and updated this progress record.
+- **Acceptance and checks** — Documentation coverage, repository links, code fences, phase numbering, Git whitespace and legacy-file isolation verified. Application checks are outside the documentation gate.
+- **Limitations and remaining work** — Institutional decisions remain open as recorded in the specification. Phase 02 requires separate authorization. No pilot or performance evidence has been collected for the rebuild.
+- **Commit and push verification** — Locate this commit with `git log -1 --format=%H --fixed-strings --grep="docs(phase-01): define greenfield Schedora rebuild" -- DEVELOPMENT_PROGRESS.md`. Fetch the dedicated remote branch and verify that the printed commit is an ancestor of `origin/codex/schedora-rebuild` with `git merge-base --is-ancestor`.
+
 ## Phase 00 — Schedora Repository Setup and Git Workflow
 
 - **Implementation status** — Repository setup files implemented. Phase 00 closes when the phase commit is verified on GitHub.
