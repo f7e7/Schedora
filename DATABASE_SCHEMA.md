@@ -115,3 +115,5 @@ Migration `20261208_11` adds `scheduling_alternatives`. Each tenant-scoped immut
 Migration `20261208_12` enforces immutable partial job mode and blocks revision and alternative links for [partial planning](docs/rebuild/partial-planning.md). The ledger is retained in terminal job evidence under existing university RLS.
 
 Migration `20261208_13` records immutable [corrections, merge proposals, decisions and effective enrollment mappings](docs/rebuild/recommendations.md).
+
+Migration `20261208_14` extends placement lock fields and adds immutable edit and lock evidence. [Draft editing and placement locks](docs/rebuild/draft-editing.md)

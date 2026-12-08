@@ -115,3 +115,11 @@ code,
 .diagnostic-refs {
   overflow-wrap: anywhere;
 }
+
+.timetable-editor {
+  overflow-wrap: anywhere;
+}
+
+.timetable-editor input[type="checkbox"] {
+  min-block-size: auto;
+}

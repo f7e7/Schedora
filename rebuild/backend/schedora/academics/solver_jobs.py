@@ -10,7 +10,7 @@ from schedora.academics.diagnosis import Diagnosis, EvidenceMismatch, diagnose
 from schedora.academics.match_score import calculate
 from schedora.academics.partial_planning import account_for_partial_plan
 from schedora.academics.schedule_contract import Candidate, Placement, Snapshot
-from schedora.academics.schedule_models import ScheduleRevision, SemesterSnapshot
+from schedora.academics.schedule_models import ScheduleLock, ScheduleRevision, SemesterSnapshot
 from schedora.academics.schedule_validator import validate
 from schedora.academics.solver_contract import (
     Outcome,
@@ -180,6 +180,22 @@ class SolverJobs:
             ],
         }
 
+    @staticmethod
+    def _active_locks_match(session: Session, tenant: UUID, term: UUID, snapshot: Snapshot) -> bool:
+        live = set(
+            session.execute(
+                select(ScheduleLock.id, ScheduleLock.revision).where(
+                    ScheduleLock.tenant_id == tenant,
+                    ScheduleLock.semester_id == term,
+                    ScheduleLock.archived_at.is_(None),
+                )
+            ).all()
+        )
+        pinned = {
+            (str(row["id"]), row["revision"]) for row in snapshot.records.get("schedule_locks", [])
+        }
+        return pinned == {(str(key), revision) for key, revision in live}
+
     def submit(
         self,
         principal: Principal,
@@ -210,6 +226,10 @@ class SolverJobs:
                 if old.snapshot_id != snapshot.id or old.configuration != config:
                     raise InputError(409, "idempotency_key_reused")
                 return self._view(session, old)
+            if not self._active_locks_match(
+                session, tenant, term, Snapshot.model_validate(snapshot.payload)
+            ):
+                raise InputError(409, "snapshot_locks_stale")
             timestamp = now(session)
             job = SchedulingJob(
                 tenant_id=tenant,
@@ -409,6 +429,14 @@ class SolverJobs:
                     self._result(job, Outcome.INVALID_INPUT, "snapshot_schema_invalid"),
                 )
                 return None
+            if not self._active_locks_match(session, tenant, job.semester_id, snapshot):
+                self._finish(
+                    session,
+                    job,
+                    timestamp,
+                    self._result(job, Outcome.INVALID_INPUT, "snapshot_locks_stale"),
+                )
+                return None
             attempt = uuid4()
             job.attempts += 1
             job.started_at = job.started_at or timestamp
@@ -469,6 +497,7 @@ class SolverJobs:
 
     def finish(self, claim: Claim, result: SolveResult) -> bool:
         with self.access.db.tenant_transaction(claim.tenant) as session:
+            self.access._with_university_lock(session, claim.tenant)
             job, timestamp = self._leased(session, claim)
             if job is None:
                 return False
@@ -477,6 +506,14 @@ class SolverJobs:
                 or result.configuration != claim.configuration
             ):
                 result = self._result(job, Outcome.INVALID_INPUT, "result_evidence_mismatch")
+            if not self._active_locks_match(session, claim.tenant, job.semester_id, claim.snapshot):
+                self._finish(
+                    session,
+                    job,
+                    timestamp,
+                    self._result(job, Outcome.INVALID_INPUT, "snapshot_locks_stale"),
+                )
+                return True
             result.partial_plan = None
             if claim.configuration.partial:
                 if (

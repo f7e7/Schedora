@@ -58,3 +58,5 @@ The [solver diagnosis contract](docs/rebuild/infeasibility-diagnosis.md) uses th
 [Explicit partial planning](docs/rebuild/partial-planning.md) uses a separate CSRF-protected submission endpoint and returns a scoped durable job with a frozen obligation ledger.
 
 [Correction search and merge decisions](docs/rebuild/recommendations.md) expose scoped immutable evidence through the semester scheduling API.
+
+[Draft editing and locks](docs/rebuild/draft-editing.md) use the immutable source revision and expected snapshot digest. Save repeats the preview's independent checks inside the write transaction.

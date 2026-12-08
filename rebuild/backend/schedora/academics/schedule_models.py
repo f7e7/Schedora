@@ -103,6 +103,7 @@ class ScheduleRevision(Base):
 class ScheduleLock(SemesterRecord):
     __tablename__ = "schedule_locks"
     __table_args__ = (
+        tenant_key("semester_id", "id"),
         tenant_link(
             "schedule_revisions",
             "semester_id",
@@ -112,7 +113,10 @@ class ScheduleLock(SemesterRecord):
         tenant_link(
             "teaching_occurrences", "semester_id", "occurrence_id", target=("semester_id", "id")
         ),
-        CheckConstraint("lock_time OR lock_room", name="locked_fields"),
+        CheckConstraint(
+            "lock_time OR lock_room OR lock_occurrence OR lock_instructor OR lock_resources",
+            name="locked_fields",
+        ),
         Index(
             "uq_schedule_locks_active_occurrence",
             "tenant_id",
@@ -126,3 +130,54 @@ class ScheduleLock(SemesterRecord):
     occurrence_id: Mapped[UUID]
     lock_time: Mapped[bool]
     lock_room: Mapped[bool]
+
+    lock_occurrence: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    lock_instructor: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    lock_resources: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    owner_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("auth_accounts.id", ondelete="RESTRICT")
+    )
+    reason: Mapped[str | None] = mapped_column(String(1000))
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DraftRevisionEvent(Base):
+    __tablename__ = "draft_revision_events"
+    __table_args__ = (
+        tenant_key("semester_id", "parent_id"),
+        tenant_key("semester_id", "revision_id"),
+        tenant_link("schedule_revisions", "semester_id", "parent_id", target=("semester_id", "id")),
+        tenant_link(
+            "schedule_revisions", "semester_id", "revision_id", target=("semester_id", "id")
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(ForeignKey("universities.id", ondelete="RESTRICT"))
+    semester_id: Mapped[UUID]
+    parent_id: Mapped[UUID]
+    revision_id: Mapped[UUID]
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("auth_accounts.id", ondelete="RESTRICT"))
+    reason: Mapped[str] = mapped_column(String(1000))
+    changes: Mapped[list[JsonValue]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ScheduleLockEvent(Base):
+    __tablename__ = "schedule_lock_events"
+    __table_args__ = (
+        tenant_key("lock_id", "revision"),
+        tenant_link("schedule_revisions", "semester_id", "anchor_id", target=("semester_id", "id")),
+        tenant_link("schedule_locks", "semester_id", "lock_id", target=("semester_id", "id")),
+        CheckConstraint("action IN ('set', 'release')", name="action"),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(ForeignKey("universities.id", ondelete="RESTRICT"))
+    semester_id: Mapped[UUID]
+    lock_id: Mapped[UUID]
+    anchor_id: Mapped[UUID]
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("auth_accounts.id", ondelete="RESTRICT"))
+    revision: Mapped[int]
+    action: Mapped[str] = mapped_column(String(10))
+    reason: Mapped[str] = mapped_column(String(1000))
+    fields: Mapped[dict[str, JsonValue]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

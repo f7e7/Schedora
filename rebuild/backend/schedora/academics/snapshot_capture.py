@@ -45,6 +45,8 @@ from schedora.academics.schedule_contract import (
     ResourceRule,
     Snapshot,
     WorkloadRule,
+    instructor_ids,
+    resource_allocation,
 )
 from schedora.academics.schedule_validator import contact_seconds
 from schedora.academics.validation import InputError, table_for
@@ -70,6 +72,15 @@ class Capture:
     def record(self, row: VersionedRecord) -> None:
         table = table_for(type(row))
         omitted = {"code", "display_name"} if isinstance(row, (c.Student, c.Professor)) else set()
+        if isinstance(row, m.ScheduleLock) and row.owner_id is None:
+            omitted = {
+                "owner_id",
+                "reason",
+                "updated_at",
+                "lock_occurrence",
+                "lock_instructor",
+                "lock_resources",
+            }
         data = {
             field.name: getattr(row, field.name)
             for field in table.columns
@@ -548,6 +559,7 @@ class Capture:
         )
         anchors = {row.id: row for row in revisions}
         locks = []
+        inputs: dict[UUID, Snapshot] = {}
         for row in saved:
             if row.occurrence_id not in occurrences or row.schedule_revision_id not in anchors:
                 raise InputError(422, "snapshot_lock_missing_occurrence", str(row.id))
@@ -562,6 +574,31 @@ class Capture:
             )
             if placement is None:
                 raise InputError(422, "snapshot_lock_missing_placement", str(row.id))
+            component = None
+            if row.lock_instructor or row.lock_resources:
+                if anchor.snapshot_id not in inputs:
+                    stored = self.session.get(m.SemesterSnapshot, anchor.snapshot_id)
+                    if (
+                        stored is None
+                        or stored.tenant_id != self.tenant
+                        or stored.semester_id != self.term.id
+                    ):
+                        raise InputError(422, "snapshot_lock_anchor_missing", str(row.id))
+                    inputs[anchor.snapshot_id] = Snapshot.model_validate(stored.payload)
+                original = inputs[anchor.snapshot_id]
+                obligation = next(
+                    (entry for entry in original.obligations if entry.id == row.occurrence_id), None
+                )
+                component = next(
+                    (
+                        entry
+                        for entry in original.components
+                        if obligation and entry.id == obligation.component_id
+                    ),
+                    None,
+                )
+                if component is None:
+                    raise InputError(422, "snapshot_lock_anchor_missing", str(row.id))
             locks.append(
                 LockInput(
                     id=row.id,
@@ -569,6 +606,13 @@ class Capture:
                     placement=placement,
                     lock_time=row.lock_time,
                     lock_room=row.lock_room,
+                    lock_occurrence=row.lock_occurrence,
+                    instructor_ids=instructor_ids(component)
+                    if row.lock_instructor and component
+                    else None,
+                    resources=resource_allocation(component)
+                    if row.lock_resources and component
+                    else None,
                 )
             )
         # Unrelated validation attempts do not change the digest of the scheduling inputs.

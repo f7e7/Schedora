@@ -5,6 +5,7 @@ import App from "./App";
 import Admin from "./admin";
 import DiagnosisPage from "./diagnosis";
 import PartialPlanning from "./partial-planning";
+import TimetableEditor from "./timetable-editor";
 import "./style.css";
 
 const root = document.getElementById("root");
@@ -14,6 +15,7 @@ const pages: Record<string, React.ReactNode> = {
   "/admin": <Admin />,
   "/scheduling/diagnosis": <DiagnosisPage />,
   "/scheduling/partial-planning": <PartialPlanning />,
+  "/scheduling/editor": <TimetableEditor />,
 };
 
 createRoot(root).render(

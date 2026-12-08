@@ -83,3 +83,5 @@ University-wide scheduling writers submit jobs and control their own jobs. Unive
 The [solver diagnosis view and endpoint](docs/rebuild/infeasibility-diagnosis.md) inherit existing job evidence read permissions. The POST requires CSRF and performs no academic changes.
 
 [Course merge decisions](docs/rebuild/recommendations.md) require the owning department manager and any additional accounts named in the activated policy with scoped approval. Scheduling writers can request correction evidence within existing revision visibility.
+
+[Manual draft editing](docs/rebuild/draft-editing.md) uses university-scoped schedule write. Lock changes require the same grant and the lock owner or university management authority.

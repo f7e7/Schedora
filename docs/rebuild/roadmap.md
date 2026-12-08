@@ -16,7 +16,7 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 | 13 | [Evidence-based infeasibility diagnosis](infeasibility-diagnosis.md). Exact-run replay, bounded probes and Persian evidence view. G38 and G39 verified. | — |
 | 14 | [Explicit partial planning](partial-planning.md) with hard-valid placements, a residual ledger and database isolation. G40 verified. | — |
 | 15 | [Verified corrections and course merge decisions](recommendations.md). G14, G15, G41 and G42 tested within approved same-department and finite-search scope. | — |
-| 16 | Implement scoped manual editing, locks, revision checks and independent revalidation. | G43 |
+| 16 | [Scoped manual editing and placement locks](draft-editing.md). G43 verified; G36 adds independent draft validation. | — |
 | 17 | Implement isolated scenarios and incremental repair with locks, elapsed-lesson preservation and diffs. | G44 |
 | 18 | Implement departmental selection, shared-resource composite revalidation, immutable submissions and presidential decisions. Deliver exact revision evidence and block invalid proposals. | G26, G46, G47, G48, G49 |
 | 19 | Activate only approved complete freshly validated proposals. Implement amendments, immutable governance history and authorized notification delivery with deduplication. | G36, G50, G51, G52, G53 |
@@ -31,4 +31,4 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 
 Use synthetic fixtures to prove edge cases and objective priority. Use PostgreSQL integration tests for permission boundaries, transactional behavior and historical evidence, and Playwright for real authorized Persian journeys. Keep mocked UI tests for deterministic error states and use live-backed checks for acceptance. Record observed outcomes and unresolved decisions in development progress.
 
-**Next phase** · Phase 16, scoped manual editing, locks and full revalidation.
+**Next phase** · Phase 17, isolated scenarios and incremental repair.

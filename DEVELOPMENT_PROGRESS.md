@@ -1,5 +1,13 @@
 # Schedora development progress
 
+## Rebuild Phase 16 — Manual schedule editing and placement locks
+
+- **Status and scope** — G43 implemented and the draft portion of G36 verified. Authorized university scheduling operators preview, compare and save immutable successor drafts. The Persian RTL editor uses keyboard-accessible controls and shows active locks, validation and revision lineage.
+- **Modules** — Draft commands, validator and solver field locks, scheduling job freshness gates, editor, migration `20261208_14` and immutable edit/lock events.
+- **Verification** — 103 pytest cases including 40 PostgreSQL integrations, 5 Vitest cases, and 14 Playwright cases passed. Ruff, mypy, ESLint, Prettier, TypeScript, Vite build, Compose readiness, and Alembic head and schema checks passed. The PostgreSQL cases verified competing writes, stale job finalization, lock ownership, invalid placement rejection and exact retained history.
+- **Acceptance and limits** — Parent uniqueness and transaction locking reject concurrent stale edits. Every accepted successor has current snapshot evidence and independent validation. A new instructor or resource allocation is adopted from an explicitly selected current approved snapshot through existing academic workflows. Phase 17 owns incremental repair; Phases 18 and 19 own composite and publication integration.
+- **Git** — Find the commit with `git log -1 --format=%H --grep="^feat(phase-16): implement manual editing and placement locks$"`. Compare that hash with `git ls-remote origin refs/heads/codex/schedora-rebuild`.
+
 ## Rebuild Phase 15 — Verified corrective actions and course merge decisions
 
 - **Status and scope** — Implemented G14, G15, G41 and G42 within the approved same-department merge scope and the recorded finite CP-SAT repair search. Corrections persist exact original and verification snapshots, placement and approved-input deltas, affected courses and sessions, independent validation, cost and native proof evidence.

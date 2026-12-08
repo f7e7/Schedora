@@ -23,6 +23,7 @@ from schedora.academics.schedule_contract import (
     Snapshot,
     Validation,
     WorkloadRule,
+    lock_input_changes,
 )
 
 MESSAGES = {
@@ -52,6 +53,9 @@ MESSAGES = {
     "workload_limit": "بار تدریس از سقف مصوب بیشتر است.",
     "workload_conversion": "اعتبار تخصیص‌یافته با تبدیل مصوب سازگار نیست.",
     "lock_time": "زمان قفل‌شده تغییر کرده است.",
+    "lock_occurrence": "جلسهٔ قفل‌شده حذف شده است.",
+    "lock_instructor": "مدرس قفل‌شده تغییر کرده یا جلسه حذف شده است.",
+    "lock_resources": "تخصیص منابع قفل‌شده تغییر کرده یا جلسه حذف شده است.",
     "lock_room": "فضای آموزشی قفل‌شده تغییر کرده است.",
 }
 HARD_POLICY_CATEGORIES = {"constraints", "academic_constraints"}
@@ -485,6 +489,18 @@ def validate(snap: Snapshot, candidate: Candidate) -> Validation:
             hard.append(finding("lock_time", (occurrence_id,), (lock.id, lock.revision_id)))
         if lock.lock_room and (current is None or current.space_id != lock.placement.space_id):
             hard.append(finding("lock_room", (occurrence_id,), (lock.id, lock.revision_id)))
+        if current is None:
+            for field, selected in (
+                ("lock_occurrence", lock.lock_occurrence),
+                ("lock_instructor", lock.instructor_ids is not None),
+                ("lock_resources", lock.resources is not None),
+            ):
+                if selected:
+                    hard.append(finding(field, (occurrence_id,), (lock.id, lock.revision_id)))
+        elif occurrence_id in obligations:
+            component = components[obligations[occurrence_id].component_id]
+            for field in lock_input_changes(lock, component):
+                hard.append(finding(field, (occurrence_id,), (lock.id, lock.revision_id)))
     collisions(visits, hard)
     pool_checks(visits, pools, hard)
     workload_checks(snap, components, policies, hard)

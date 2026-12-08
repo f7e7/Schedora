@@ -7,7 +7,12 @@ from fastapi import APIRouter, Depends, Header, Response
 from schedora.academics.corrections import CorrectionRequest
 from schedora.academics.course_merges import CourseMerges, MergePair, MergeReview
 from schedora.academics.diagnosis import Diagnosis
-from schedora.academics.schedule_contract import Candidate, InstructorReplacement, LockCommand
+from schedora.academics.schedule_contract import (
+    Candidate,
+    DraftEditCommand,
+    InstructorReplacement,
+    LockCommand,
+)
 from schedora.academics.schedule_service import ScheduleService
 from schedora.academics.solver_contract import PartialSolveRequest, SolveRequest
 from schedora.academics.solver_jobs import SolverJobs
@@ -175,6 +180,35 @@ def scheduling_router(
     ) -> dict[str, object]:
         return service.revision(principal, university_id, semester_id, key)
 
+    @router.get("/revisions/{key}/draft")
+    def draft(
+        university_id: UUID,
+        semester_id: UUID,
+        key: UUID,
+        principal: Annotated[Principal, Depends(current)],
+    ) -> dict[str, object]:
+        return service.draft(principal, university_id, semester_id, key)
+
+    @router.post("/revisions/{key}/draft/preview")
+    def preview_edit(
+        university_id: UUID,
+        semester_id: UUID,
+        key: UUID,
+        body: DraftEditCommand,
+        principal: Annotated[Principal, Depends(write)],
+    ) -> dict[str, object]:
+        return service.edit(principal, university_id, semester_id, key, body, save=False)
+
+    @router.post("/revisions/{key}/draft")
+    def save_edit(
+        university_id: UUID,
+        semester_id: UUID,
+        key: UUID,
+        body: DraftEditCommand,
+        principal: Annotated[Principal, Depends(write)],
+    ) -> dict[str, object]:
+        return service.edit(principal, university_id, semester_id, key, body, save=True)
+
     @router.post("/locks", status_code=201)
     def lock(
         university_id: UUID,
@@ -182,7 +216,7 @@ def scheduling_router(
         body: LockCommand,
         principal: Annotated[Principal, Depends(write)],
     ) -> dict[str, object]:
-        return service.lock(principal, university_id, semester_id, body)
+        return dict(service.lock(principal, university_id, semester_id, body))
 
     @router.get("/me/availability")
     def own_windows(

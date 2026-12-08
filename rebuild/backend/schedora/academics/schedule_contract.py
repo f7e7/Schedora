@@ -5,7 +5,16 @@ from decimal import Decimal
 from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 
 class Contract(BaseModel):
@@ -174,19 +183,96 @@ class LockInput(Contract):
     placement: Placement
     lock_time: bool
     lock_room: bool
+    lock_occurrence: bool = False
+    instructor_ids: tuple[UUID, ...] | None = None
+    resources: tuple[PoolUse, ...] | None = None
+
+    @model_serializer(mode="wrap")
+    def historical_defaults(self, handler: SerializerFunctionWrapHandler) -> dict[str, JsonValue]:
+        data: dict[str, JsonValue] = handler(self)
+        for key in ("lock_occurrence", "instructor_ids", "resources"):
+            if data.get(key) is None or data.get(key) is False:
+                data.pop(key, None)
+        return data
+
+
+def instructor_ids(component: ComponentInput) -> tuple[UUID, ...]:
+    return tuple(sorted(row.id for row in component.instructors))
+
+
+def resource_allocation(component: ComponentInput) -> tuple[PoolUse, ...]:
+    return tuple(sorted(component.resources, key=lambda row: (row.id, row.quantity)))
+
+
+def lock_input_changes(lock: LockInput, component: ComponentInput) -> tuple[str, ...]:
+    violations = []
+    if lock.instructor_ids is not None and instructor_ids(component) != lock.instructor_ids:
+        violations.append("lock_instructor")
+    if lock.resources is not None and resource_allocation(component) != lock.resources:
+        violations.append("lock_resources")
+    return tuple(violations)
 
 
 class LockCommand(Contract):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
     revision_id: UUID
     occurrence_id: UUID
-    lock_time: bool
-    lock_room: bool
+    action: Literal["set", "release"] = "set"
+    expected_revision: int | None = Field(default=None, strict=True, ge=0)
+    expected_lock_id: UUID | None = None
+    reason: str | None = Field(default=None, min_length=1, max_length=1000)
+    lock_time: bool = False
+    lock_room: bool = False
+    lock_occurrence: bool = False
+    lock_instructor: bool = False
+    lock_resources: bool = False
 
     @model_validator(mode="after")
     def locks_fields(self) -> Self:
-        if not (self.lock_time or self.lock_room):
-            raise ValueError("select at least one field to lock")
+        selected = any(
+            (
+                self.lock_time,
+                self.lock_room,
+                self.lock_occurrence,
+                self.lock_instructor,
+                self.lock_resources,
+            )
+        )
+        if selected != (self.action == "set"):
+            raise ValueError("select fields only when setting a lock")
+        legacy = (
+            self.action == "set"
+            and not self.lock_occurrence
+            and not self.lock_instructor
+            and not self.lock_resources
+            and self.expected_revision is None
+        )
+        if not legacy and (self.expected_revision is None or self.reason is None):
+            raise ValueError("expected revision and reason are required")
+        if (self.expected_lock_id is not None) != ((self.expected_revision or 0) > 0):
+            raise ValueError("expected lock identity must accompany an existing revision")
         return self
+
+
+class PlacementEdit(Contract):
+    occurrence_id: UUID
+    starts_at: AwareDatetime | None = None
+    space_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def has_change(self) -> Self:
+        if self.starts_at is None and self.space_id is None:
+            raise ValueError("select a placement field")
+        return self
+
+
+class DraftEditCommand(Contract):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    expected_snapshot_digest: str = Field(pattern=r"^[a-f0-9]{64}$")
+    verification_snapshot_id: UUID | None = None
+    changes: list[PlacementEdit] = Field(default_factory=list, max_length=500)
+    reason: str = Field(min_length=1, max_length=1000)
 
 
 class Snapshot(Contract):

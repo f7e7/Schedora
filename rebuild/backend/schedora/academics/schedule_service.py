@@ -2,23 +2,27 @@ import hashlib
 from datetime import UTC, datetime, time, timedelta
 from uuid import UUID
 
+from pydantic import JsonValue
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from schedora.academics import schedule_models as m
 from schedora.academics.calendar_service import CalendarService
 from schedora.academics.catalog import Department, Professor, Semester
-from schedora.academics.corrections import CorrectionRequest, recommend
+from schedora.academics.corrections import CorrectionRequest, input_changes, recommend
 from schedora.academics.group_counts import require
 from schedora.academics.management_models import AcademicChange
 from schedora.academics.recommendation_models import CorrectionEvidence
 from schedora.academics.schedule_contract import (
     Candidate,
+    DraftEditCommand,
     InstructorPeriod,
     InstructorReplacement,
     LockCommand,
     Placement,
     Snapshot,
+    instructor_ids,
+    resource_allocation,
 )
 from schedora.academics.schedule_validator import validate
 from schedora.academics.snapshot_capture import Capture
@@ -75,27 +79,38 @@ class ScheduleService:
             self._authorize(session, principal, tenant, Permission.SCHEDULE_WRITE)
             semester = require(session, tenant, Semester, term)
             snapshot = Capture(session, tenant, semester).inputs(CalendarService(self.access))
-            digest = snapshot.digest()
-            row = session.scalar(
-                select(m.SemesterSnapshot).where(
-                    m.SemesterSnapshot.tenant_id == tenant,
-                    m.SemesterSnapshot.semester_id == term,
-                    m.SemesterSnapshot.digest == digest,
-                )
+            return self._view(self._store_snapshot(session, tenant, term, principal, snapshot))
+
+    @staticmethod
+    def _store_snapshot(
+        session: Session, tenant: UUID, term: UUID, principal: Principal, snapshot: Snapshot
+    ) -> m.SemesterSnapshot:
+        digest = snapshot.digest()
+        row = session.scalar(
+            select(m.SemesterSnapshot).where(
+                m.SemesterSnapshot.tenant_id == tenant,
+                m.SemesterSnapshot.semester_id == term,
+                m.SemesterSnapshot.digest == digest,
             )
-            if row is None:
-                row = m.SemesterSnapshot(
-                    tenant_id=tenant,
-                    semester_id=term,
-                    digest=digest,
-                    schema_version=snapshot.schema_version,
-                    payload=snapshot.model_dump(mode="json"),
-                    created_at=datetime.now(UTC),
-                    actor_id=principal.account_id,
-                )
-                session.add(row)
-                session.flush()
-            return self._view(row)
+        )
+        if row is None:
+            row = m.SemesterSnapshot(
+                tenant_id=tenant,
+                semester_id=term,
+                digest=digest,
+                schema_version=snapshot.schema_version,
+                payload=snapshot.model_dump(mode="json"),
+                created_at=datetime.now(UTC),
+                actor_id=principal.account_id,
+            )
+            session.add(row)
+            session.flush()
+        return row
+
+    def _current_snapshot(self, session: Session, tenant: UUID, term: UUID) -> Snapshot:
+        return Capture(session, tenant, require(session, tenant, Semester, term)).inputs(
+            CalendarService(self.access)
+        )
 
     def read(self, principal: Principal, tenant: UUID, term: UUID, key: UUID) -> dict[str, object]:
         self.access._mode(tenant)
@@ -246,56 +261,330 @@ class ScheduleService:
                 )
                 .limit(1)
             )
-        if linked_job is not None and revision.actor_id != principal.account_id:
+        if revision.actor_id == principal.account_id:
+            return
+        edited = session.scalar(
+            select(m.DraftRevisionEvent.id).where(
+                m.DraftRevisionEvent.tenant_id == tenant,
+                m.DraftRevisionEvent.revision_id == revision.id,
+            )
+        )
+        if linked_job is not None or edited is not None:
             self._authorize(session, principal, tenant, oversight)
+
+    @staticmethod
+    def _lock_view(row: m.ScheduleLock) -> dict[str, JsonValue]:
+        return {
+            "id": str(row.id),
+            "occurrence_id": str(row.occurrence_id),
+            "revision_id": str(row.schedule_revision_id),
+            "revision": row.revision,
+            "owner_id": str(row.owner_id) if row.owner_id else None,
+            "reason": row.reason,
+            "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+            "lock_time": row.lock_time,
+            "lock_room": row.lock_room,
+            "lock_occurrence": row.lock_occurrence,
+            "lock_instructor": row.lock_instructor,
+            "lock_resources": row.lock_resources,
+            "active": row.archived_at is None,
+        }
 
     def lock(
         self, principal: Principal, tenant: UUID, term: UUID, body: LockCommand
-    ) -> dict[str, object]:
+    ) -> dict[str, JsonValue]:
         self.access._mode(tenant)
         with self.access.db.tenant_transaction(tenant) as session:
             self.access._with_university_lock(session, tenant)
             self._authorize(session, principal, tenant, Permission.SCHEDULE_WRITE)
             revision = self._revision(session, tenant, term, body.revision_id)
             self._authorize_job_revision(session, principal, tenant, revision, Permission.MEMBERS)
-            if not all(
-                revision.validation.get(k) is True
-                for k in ("valid", "complete", "within_negotiable_budget")
-            ):
-                raise InputError(409, "invalid_lock_source")
-            if not any(
-                Placement.model_validate(p).occurrence_id == body.occurrence_id
-                for p in revision.placements
-            ):
-                raise InputError(404, "not_found")
-            current = Capture(session, tenant, require(session, tenant, Semester, term)).inputs(
-                CalendarService(self.access)
-            )
-            anchor = self._snapshot(session, tenant, term, revision.snapshot_id)
-            if current.digest() != anchor.digest:
-                raise InputError(409, "lock_snapshot_stale")
-            row = m.ScheduleLock(
-                tenant_id=tenant,
-                semester_id=term,
-                occurrence_id=body.occurrence_id,
-                schedule_revision_id=revision.id,
-                lock_time=body.lock_time,
-                lock_room=body.lock_room,
-            )
-            session.add(row)
-            session.flush()
-            session.add(
-                AcademicChange(
-                    tenant_id=tenant,
-                    actor_id=principal.account_id,
-                    catalog="schedule_locks",
-                    record_id=row.id,
-                    action="create",
-                    record_revision=row.revision,
-                    created_at=datetime.now(UTC),
+            row = session.scalar(
+                select(m.ScheduleLock).where(
+                    m.ScheduleLock.tenant_id == tenant,
+                    m.ScheduleLock.semester_id == term,
+                    m.ScheduleLock.occurrence_id == body.occurrence_id,
+                    m.ScheduleLock.archived_at.is_(None),
                 )
             )
-            return {"id": row.id, **body.model_dump()}
+            if row is not None and row.owner_id != principal.account_id:
+                self._authorize(session, principal, tenant, Permission.MEMBERS)
+            if (row.revision if row else 0) != (body.expected_revision or 0) or (
+                row.id if row else None
+            ) != body.expected_lock_id:
+                raise InputError(409, "stale_lock_revision")
+            previous = self._lock_view(row) if row else None
+            timestamp = datetime.now(UTC)
+            reason = body.reason or "legacy_api_request"
+            if body.action == "release":
+                if row is None or row.schedule_revision_id != revision.id:
+                    raise InputError(409, "stale_lock_revision")
+                row.archived_at = timestamp
+            else:
+                self._check_lock_anchor(session, tenant, term, revision, body)
+                if row is None:
+                    row = m.ScheduleLock(
+                        tenant_id=tenant,
+                        semester_id=term,
+                        occurrence_id=body.occurrence_id,
+                        owner_id=principal.account_id,
+                    )
+                    session.add(row)
+                row.schedule_revision_id = revision.id
+                row.lock_time, row.lock_room = body.lock_time, body.lock_room
+                row.lock_occurrence = body.lock_occurrence
+                row.lock_instructor, row.lock_resources = body.lock_instructor, body.lock_resources
+            row.reason, row.updated_at = reason, timestamp
+            if row.owner_id is None:
+                row.owner_id = principal.account_id
+            session.flush()
+            after = self._lock_view(row)
+            session.add(
+                m.ScheduleLockEvent(
+                    tenant_id=tenant,
+                    semester_id=term,
+                    lock_id=row.id,
+                    anchor_id=revision.id,
+                    actor_id=principal.account_id,
+                    revision=row.revision,
+                    action=body.action,
+                    reason=reason,
+                    fields={"before": previous, "after": after},
+                    created_at=timestamp,
+                )
+            )
+            session.flush()
+            return after
+
+    def _check_lock_anchor(
+        self,
+        session: Session,
+        tenant: UUID,
+        term: UUID,
+        revision: m.ScheduleRevision,
+        body: LockCommand,
+    ) -> None:
+        self._require_edit_head(session, tenant, term, revision.id)
+        current = self._current_snapshot(session, tenant, term)
+        anchor = self._snapshot(session, tenant, term, revision.snapshot_id)
+        original = Snapshot.model_validate(anchor.payload)
+        placements = [Placement.model_validate(p) for p in revision.placements]
+        if body.occurrence_id not in {p.occurrence_id for p in placements}:
+            raise InputError(404, "not_found")
+        previous_component = next(
+            (
+                entry.component_id
+                for entry in original.obligations
+                if entry.id == body.occurrence_id
+            ),
+            None,
+        )
+        active_component = next(
+            (entry.component_id for entry in current.obligations if entry.id == body.occurrence_id),
+            None,
+        )
+        before = next(
+            (entry for entry in original.components if entry.id == previous_component), None
+        )
+        after = next((entry for entry in current.components if entry.id == active_component), None)
+        if (
+            before is None
+            or after is None
+            or before.id != after.id
+            or (body.lock_instructor and instructor_ids(before) != instructor_ids(after))
+            or (body.lock_resources and resource_allocation(before) != resource_allocation(after))
+        ):
+            raise InputError(409, "lock_snapshot_stale")
+        # A replacement is explicit and versioned, so validate against every other lock.
+        remaining = tuple(
+            lock for lock in current.locks if lock.placement.occurrence_id != body.occurrence_id
+        )
+        report = validate(
+            current.model_copy(update={"locks": remaining}), Candidate(placements=placements)
+        )
+        if not (report.valid and report.complete and report.within_negotiable_budget):
+            raise InputError(409, "invalid_lock_source")
+
+    @staticmethod
+    def _require_edit_head(session: Session, tenant: UUID, term: UUID, parent: UUID) -> None:
+        successor = session.scalar(
+            select(m.DraftRevisionEvent.id).where(
+                m.DraftRevisionEvent.tenant_id == tenant,
+                m.DraftRevisionEvent.semester_id == term,
+                m.DraftRevisionEvent.parent_id == parent,
+            )
+        )
+        if successor is not None:
+            raise InputError(409, "stale_draft_revision")
+
+    def draft(self, principal: Principal, tenant: UUID, term: UUID, key: UUID) -> dict[str, object]:
+        self.access._mode(tenant)
+        with self.access.db.tenant_transaction(tenant) as session:
+            self._authorize(session, principal, tenant, Permission.SCHEDULE_READ)
+            revision = self._revision(session, tenant, term, key)
+            self._authorize_job_revision(session, principal, tenant, revision, Permission.AUDIT)
+            source = self._snapshot(session, tenant, term, revision.snapshot_id)
+            locks = session.scalars(
+                select(m.ScheduleLock)
+                .where(
+                    m.ScheduleLock.tenant_id == tenant,
+                    m.ScheduleLock.semester_id == term,
+                    m.ScheduleLock.archived_at.is_(None),
+                )
+                .order_by(m.ScheduleLock.occurrence_id)
+            )
+            event = m.DraftRevisionEvent
+            ancestors = (
+                select(event.id, event.parent_id)
+                .where(
+                    event.tenant_id == tenant, event.semester_id == term, event.revision_id == key
+                )
+                .cte(recursive=True)
+            )
+            ancestors = ancestors.union(
+                select(event.id, event.parent_id)
+                .join(ancestors, event.revision_id == ancestors.c.parent_id)
+                .where(event.tenant_id == tenant, event.semester_id == term)
+            )
+            events = list(
+                session.scalars(
+                    select(event)
+                    .where(
+                        event.tenant_id == tenant,
+                        event.semester_id == term,
+                        (event.parent_id == key) | event.id.in_(select(ancestors.c.id)),
+                    )
+                    .order_by(event.created_at)
+                )
+            )
+            return {
+                **self._revision_view(revision),
+                "snapshot_digest": source.digest,
+                "locks": [self._lock_view(row) for row in locks],
+                "history": [
+                    {
+                        "before_revision_id": row.parent_id,
+                        "after_revision_id": row.revision_id,
+                        "actor_id": row.actor_id,
+                        "reason": row.reason,
+                        "changes": row.changes,
+                        "created_at": row.created_at,
+                    }
+                    for row in events
+                ],
+            }
+
+    def edit(
+        self,
+        principal: Principal,
+        tenant: UUID,
+        term: UUID,
+        parent_id: UUID,
+        command: DraftEditCommand,
+        *,
+        save: bool,
+    ) -> dict[str, object]:
+        self.access._mode(tenant)
+        with self.access.db.tenant_transaction(tenant) as session:
+            self.access._with_university_lock(session, tenant)
+            self._authorize(session, principal, tenant, Permission.SCHEDULE_WRITE)
+            parent = self._revision(session, tenant, term, parent_id)
+            self._authorize_job_revision(session, principal, tenant, parent, Permission.MEMBERS)
+            self._require_edit_head(session, tenant, term, parent_id)
+            anchor = self._snapshot(session, tenant, term, parent.snapshot_id)
+            if command.expected_snapshot_digest != anchor.digest:
+                raise InputError(409, "stale_draft_snapshot")
+            before = Snapshot.model_validate(anchor.payload)
+            after = self._current_snapshot(session, tenant, term)
+            if command.verification_snapshot_id is not None:
+                supplied = self._snapshot(session, tenant, term, command.verification_snapshot_id)
+                if supplied.digest != after.digest():
+                    raise InputError(409, "stale_verification_snapshot")
+            # Permit pins to change independently of the academic input compatibility check.
+            scope = ("locks", "revisions")
+            before_inputs = before.model_copy(update={field: () for field in scope})
+            after_inputs = after.model_copy(update={field: () for field in scope})
+            changes: list[JsonValue] = []
+            input_delta = input_changes(before_inputs, after_inputs)
+            if input_delta is None:
+                raise InputError(409, "draft_obligations_changed")
+            if input_delta and command.verification_snapshot_id is None:
+                raise InputError(409, "explicit_verification_snapshot_required")
+            changes.extend(input_delta)
+            previous = [Placement.model_validate(p) for p in parent.placements]
+            placements = {p.occurrence_id: p for p in previous}
+            occurrences = {row.id: row for row in after.obligations}
+            if len(placements) != len(previous) or placements.keys() != occurrences.keys():
+                raise InputError(409, "draft_requires_complete_placement_set")
+            if len({item.occurrence_id for item in command.changes}) != len(command.changes):
+                raise InputError(422, "duplicate_placement_edit")
+            for edit in command.changes:
+                original = placements.get(edit.occurrence_id)
+                if original is None:
+                    raise InputError(422, "unknown_placement_edit")
+                occurrence = occurrences[edit.occurrence_id]
+                start = edit.starts_at or original.starts_at
+                modified = Placement(
+                    occurrence_id=edit.occurrence_id,
+                    space_id=edit.space_id or original.space_id,
+                    starts_at=start,
+                    ends_at=start + (occurrence.ends_at - occurrence.starts_at),
+                )
+                if modified != original:
+                    placements[edit.occurrence_id] = modified
+                    changes.append(
+                        {
+                            "occurrence_id": str(edit.occurrence_id),
+                            "before": original.model_dump(mode="json"),
+                            "after": modified.model_dump(mode="json"),
+                        }
+                    )
+            candidate = Candidate(placements=list(placements.values()))
+            validation = validate(after, candidate)
+            acceptable = (
+                validation.valid and validation.complete and validation.within_negotiable_budget
+            )
+            response = {
+                "accepted": acceptable,
+                "created": False,
+                "parent_id": parent_id,
+                "changes": changes,
+                "validation": validation.model_dump(mode="json"),
+                "placements": [item.model_dump(mode="json") for item in candidate.placements],
+            }
+            if not (save and acceptable and changes):
+                return response
+            target = self._store_snapshot(session, tenant, term, principal, after)
+            revision = m.ScheduleRevision(
+                tenant_id=tenant,
+                semester_id=term,
+                snapshot_id=target.id,
+                actor_id=principal.account_id,
+                placements=response["placements"],
+                validation=validation.model_dump(mode="json"),
+                created_at=datetime.now(UTC),
+            )
+            session.add(revision)
+            session.flush()
+            session.add(
+                m.DraftRevisionEvent(
+                    tenant_id=tenant,
+                    semester_id=term,
+                    parent_id=parent_id,
+                    revision_id=revision.id,
+                    actor_id=principal.account_id,
+                    reason=command.reason,
+                    changes=changes,
+                    created_at=revision.created_at,
+                )
+            )
+            session.flush()
+            return {
+                **response,
+                "created": True,
+                "revision_id": revision.id,
+                "snapshot_id": target.id,
+            }
 
     @staticmethod
     def _windows(

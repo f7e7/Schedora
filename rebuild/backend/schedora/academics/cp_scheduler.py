@@ -26,6 +26,7 @@ from schedora.academics.schedule_contract import (
     ResourceRule,
     Snapshot,
     WorkloadRule,
+    lock_input_changes,
 )
 from schedora.academics.schedule_validator import (
     Visit,
@@ -177,9 +178,7 @@ class SemesterModel:
                     if visit is not None:
                         groups[point].append(visit)
             options = [choice.selected for group in groups.values() for choice in group]
-            required = not self.config.partial or (
-                lock is not None and (lock.lock_room or lock.lock_time)
-            )
+            required = not self.config.partial or (lock is not None)
             if required and self.enabled("required_occurrence", obligation.id, component.id):
                 self.model.add_exactly_one(options)
             elif not self.config.partial:
@@ -343,7 +342,8 @@ class SemesterModel:
         if point >= obligation.starts_before or (
             lock is not None
             and (
-                (lock.lock_room and room.id != lock.placement.space_id)
+                lock_input_changes(lock, component)
+                or (lock.lock_room and room.id != lock.placement.space_id)
                 or (lock.lock_time and end != lock.placement.ends_at)
             )
         ):
