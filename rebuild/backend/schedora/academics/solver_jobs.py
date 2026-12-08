@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.orm import Session
 
+from schedora.academics.diagnosis import Diagnosis, EvidenceMismatch, diagnose
 from schedora.academics.match_score import calculate
 from schedora.academics.schedule_contract import Candidate, Placement, Snapshot
 from schedora.academics.schedule_models import ScheduleRevision, SemesterSnapshot
@@ -223,23 +224,7 @@ class SolverJobs:
         self.access._mode(tenant)
         with self.access.db.tenant_transaction(tenant) as session:
             job = self._find(session, tenant, job_id, lock=cancel)
-            allowed = self._allowed(
-                session,
-                tenant,
-                principal.account_id,
-                Permission.SCHEDULE_WRITE if cancel else Permission.SCHEDULE_READ,
-            )
-            manager = self._allowed(session, tenant, principal.account_id, Permission.MEMBERS)
-            auditor = not cancel and self._allowed(
-                session, tenant, principal.account_id, Permission.AUDIT
-            )
-            if (
-                job is None
-                or job.semester_id != term
-                or not allowed
-                or not (job.actor_id == principal.account_id or manager or auditor)
-            ):
-                raise InputError(404, "not_found")
+            job = self._authorized_job(session, job, principal, tenant, term, cancel)
             if cancel and job.state != "finished":
                 timestamp = now(session)
                 job.cancellation_requested_at = timestamp
@@ -258,6 +243,86 @@ class SolverJobs:
                     self._result(job, Outcome.CANCELLED, "cancel_requested"),
                 )
             return self._view(session, job)
+
+    def _authorized_job(
+        self,
+        session: Session,
+        job: SchedulingJob | None,
+        principal: Principal,
+        tenant: UUID,
+        term: UUID,
+        cancel: bool = False,
+    ) -> SchedulingJob:
+        allowed = self._allowed(
+            session,
+            tenant,
+            principal.account_id,
+            Permission.SCHEDULE_WRITE if cancel else Permission.SCHEDULE_READ,
+        )
+        manager = self._allowed(session, tenant, principal.account_id, Permission.MEMBERS)
+        auditor = not cancel and self._allowed(
+            session, tenant, principal.account_id, Permission.AUDIT
+        )
+        if (
+            job is None
+            or job.semester_id != term
+            or not allowed
+            or not (job.actor_id == principal.account_id or manager or auditor)
+        ):
+            raise InputError(404, "not_found")
+        return job
+
+    def diagnosis(self, principal: Principal, tenant: UUID, term: UUID, job_id: UUID) -> Diagnosis:
+        self.access._mode(tenant)
+        with self.access.db.tenant_transaction(tenant) as session:
+            job = self._authorized_job(
+                session, self._find(session, tenant, job_id), principal, tenant, term
+            )
+            if job.state != "finished" or job.result is None:
+                raise InputError(409, "solver_run_not_finished")
+            finished = session.scalar(
+                select(SchedulingEvent).where(
+                    SchedulingEvent.tenant_id == tenant,
+                    SchedulingEvent.job_id == job_id,
+                    SchedulingEvent.event == "finished",
+                )
+            )
+            if finished is None or finished.attempt_id is None:
+                raise InputError(409, "diagnostic_attempt_unavailable")
+            attempt = session.get(SchedulingAttempt, finished.attempt_id)
+            stored = session.get(SemesterSnapshot, job.snapshot_id)
+            if (
+                attempt is None
+                or attempt.tenant_id != tenant
+                or attempt.job_id != job_id
+                or attempt.completed_at is None
+                or stored is None
+                or stored.tenant_id != tenant
+                or stored.semester_id != term
+                or stored.digest != job.snapshot_digest
+            ):
+                raise InputError(409, "diagnostic_evidence_mismatch")
+            try:
+                snapshot = Snapshot.model_validate(stored.payload)
+                result = SolveResult.model_validate(job.result)
+                configuration = SolverConfig.model_validate(job.configuration)
+            except ValidationError as error:
+                raise InputError(409, "diagnostic_evidence_mismatch") from error
+            if (
+                snapshot.university_id != tenant
+                or snapshot.semester_id != term
+                or result.snapshot_digest != stored.digest
+                or result.configuration != configuration
+                or result.termination_reason != attempt.termination_reason
+                or finished.reason != result.termination_reason
+            ):
+                raise InputError(409, "diagnostic_evidence_mismatch")
+            snapshot_id, attempt_id = stored.id, attempt.id
+        # Release the database connection before running bounded diagnostic subproblems.
+        try:
+            return diagnose(snapshot, result, job_id, attempt_id, snapshot_id)
+        except EvidenceMismatch as error:
+            raise InputError(409, "diagnostic_evidence_mismatch") from error
 
     def tenants(self) -> list[UUID]:
         fixed = self.access.auth.settings.university_id

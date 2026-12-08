@@ -43,6 +43,9 @@ export default function App() {
         <p>
           <a href="/admin">مدیریت داده‌ها</a>
         </p>
+        <p>
+          <a href="/scheduling/diagnosis">تشخیص ناممکن‌بودن برنامه</a>
+        </p>
       </header>
       <section aria-labelledby="status-heading">
         <h2 id="status-heading">وضعیت سامانه</h2>

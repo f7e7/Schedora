@@ -1,5 +1,13 @@
 # Schedora development progress
 
+## Rebuild Phase 13 — Evidence-based infeasibility diagnosis
+
+- **Status and scope** — Completed G39 and the diagnostic portion of G38. The scoped endpoint checks the finished attempt and replays its exact CP-SAT model. Controlled probes provide classified constraint and source evidence. The Persian RTL view displays the proof and the investigation context.
+- **Modules** — CP-SAT compiler, diagnosis contracts and replay, scheduling job service and router, and frontend diagnosis page. Reports are read-only and derived on demand. No database migration or policy values were introduced.
+- **Verification** — 91 pytest cases including 36 PostgreSQL integrations, 5 Vitest cases, and 10 Playwright cases across desktop and mobile. Ruff, mypy, ESLint, Prettier, TypeScript, Vite build, Compose health, and Alembic head and schema checks passed. Both solver engines from the Phase 12 commit reproduced their original finite-model hashes on synthetic inputs.
+- **Acceptance and limits** — Proof applies to the recorded finite grid, snapshot and model. Constraint-family evidence gives sufficient conflict sets and context-specific contributors. The diagnostic budget is eight seconds. A timeout does not stand for a proof. Phase 14 partial planning remains separate.
+- **Git** — Find the phase commit with `git log -1 --format=%H --grep="^feat(phase-13): implement infeasibility diagnosis$"`. Verify that hash against `git ls-remote origin refs/heads/codex/schedora-rebuild`.
+
 ## Rebuild Phase 12 — Lexicographic optimization, alternatives and Match Score
 
 - **Status** — G34, G35 and G45 implemented and tested. G46 now includes tier and score evidence. Governance projections remain Phase 18.

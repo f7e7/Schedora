@@ -42,6 +42,7 @@ Paths are relative to `/api/v1/universities/{university_id}/semesters/{semester_
 | --- | --- |
 | `POST /jobs` | Accepts `snapshot_id` and optional `configuration`. Requires `Idempotency-Key`, the current session and CSRF. Returns `202` and `Location`. A replay by the same actor returns the original job. A different payload under the same key returns `409`. |
 | `GET /jobs/{id}` | Returns queue state, attempt history, lease, transitions, outcome, and independently validated revision reference when available. |
+| `POST /jobs/{id}/diagnosis` | Replays proof for the exact terminal attempt and returns [classified diagnostic evidence](infeasibility-diagnosis.md). |
 | `POST /jobs/{id}/cancel` | Records a cancellation request and fences active work. A terminal job is returned without creating a new decision. |
 | `GET /revisions/{id}` | Reads the retained placements and independent evidence with the linked job's visibility rules. |
 

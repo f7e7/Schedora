@@ -50,9 +50,9 @@ POLICY_TYPES: dict[str, type[BaseModel]] = {
 
 
 class CompileFailure(Exception):
-    def __init__(self, outcome: Outcome, reason: str) -> None:
+    def __init__(self, outcome: Outcome, reason: str, *sources: UUID) -> None:
         super().__init__(reason)
-        self.outcome, self.reason = outcome, reason
+        self.outcome, self.reason, self.sources = outcome, reason, sources
 
 
 def micros(instant: datetime) -> int:
@@ -119,12 +119,20 @@ class SemesterModel:
         )
         self.course_conflicts: dict[UUID, list[cp_model.IntVar]] = defaultdict(list)
         self.course_flags: list[cp_model.IntVar] = []
+        self.omit: frozenset[str] = frozenset()
+        self.observe: Callable[[str, tuple[UUID, ...]], None] = lambda group, sources: None
+
+    def enabled(self, group: str, *sources: UUID) -> bool:
+        if sources:
+            self.observe(group, sources)
+        return group not in self.omit
 
     def build(self) -> None:
         self._check_input()
         hard: list[Finding] = []
         workload_checks(self.snapshot, self.components, self.policies, hard)
-        if hard:
+        workload = [self.enabled(item.code, *item.source_ids) for item in hard]
+        if any(workload):
             self.model.add_bool_or([])
         events: dict[UUID, list[TimeChoice]] = {}
         tracks: dict[tuple[str, UUID], list[UUID]] = defaultdict(list)
@@ -138,7 +146,10 @@ class SemesterModel:
                 for policy in policies
                 if policy.category == "resource_intervals"
             )
+            self.observe("calendar_domain", (obligation.calendar_id, obligation.id))
             lock = self.locks.get(obligation.id)
+            if lock is not None:
+                self.observe("lock", (lock.id, lock.revision_id, obligation.id))
             groups: dict[datetime, list[Choice]] = defaultdict(list)
             for point in sorted(
                 set(
@@ -161,7 +172,10 @@ class SemesterModel:
                     if visit is not None:
                         groups[point].append(visit)
             options = [choice.selected for group in groups.values() for choice in group]
-            self.model.add_exactly_one(options)
+            if self.enabled("required_occurrence", obligation.id, component.id):
+                self.model.add_exactly_one(options)
+            else:
+                self.model.add_at_most_one(options)
             if not options:
                 self.empty.append(obligation.id)
             events[obligation.id] = []
@@ -176,12 +190,20 @@ class SemesterModel:
             ):
                 for member in members:
                     tracks[kind, member].append(obligation.id)
-        for intervals in self.rooms.values():
-            self.model.add_no_overlap(intervals)
+        for room_id, intervals in self.rooms.items():
+            if self.enabled("room_collision", room_id):
+                self.model.add_no_overlap(intervals)
         for key, intervals in self.pool_reservations.items():
-            self.model.add_cumulative(intervals, self.demands[key], self.pools[key].capacity)
-        for track in sorted({tuple(keys) for keys in tracks.values() if len(keys) > 1}):
-            self._track([choice for key in track for choice in events[key]])
+            if self.enabled("pool_capacity", key):
+                self.model.add_cumulative(intervals, self.demands[key], self.pools[key].capacity)
+        active_tracks: dict[tuple[UUID, ...], bool] = {}
+        for (kind, member), keys in tracks.items():
+            if len(keys) > 1:
+                track = tuple(keys)
+                enforced = self.enabled(f"{kind}_collision", member, *keys)
+                active_tracks[track] = active_tracks.get(track, False) or enforced
+        for track, enforced in sorted(active_tracks.items()):
+            self._track([choice for key in track for choice in events[key]], enforced)
         self._budgets()
 
     def _check_input(self) -> None:
@@ -207,11 +229,16 @@ class SemesterModel:
                 or not obligation.windows
                 or not self.snapshot.starts_on <= obligation.academic_date <= self.snapshot.ends_on
             ):
-                raise CompileFailure(Outcome.INVALID_INPUT, "invalid_occurrence")
+                raise CompileFailure(
+                    Outcome.INVALID_INPUT,
+                    "invalid_occurrence",
+                    obligation.id,
+                    obligation.calendar_id,
+                )
             if any(
                 not set(scope) <= set(obligation.policy_ids) for scope in obligation.policy_scopes
             ):
-                raise CompileFailure(Outcome.INVALID_INPUT, "invalid_policy_scope")
+                raise CompileFailure(Outcome.INVALID_INPUT, "invalid_policy_scope", obligation.id)
             minutes[obligation.component_id] += int(seconds / 60)
             for key in obligation.policy_ids:
                 selected = self.policies.get(key)
@@ -220,11 +247,34 @@ class SemesterModel:
                     or not selected.starts_on <= obligation.academic_date < selected.ends_before
                 ):
                     raise CompileFailure(
-                        Outcome.MISSING_POLICY, "policy_missing_or_outside_effective_dates"
+                        Outcome.MISSING_POLICY,
+                        "policy_missing_or_outside_effective_dates",
+                        obligation.id,
                     )
+            for scope in obligation.policy_scopes or (obligation.policy_ids,):
+                selected_by_rank: dict[
+                    tuple[str, int, tuple[tuple[str, UUID | None], ...]], UUID
+                ] = {}
+                for key in scope:
+                    policy = self.policies[key]
+                    rank = (policy.category, policy.priority, tuple(sorted(policy.scope.items())))
+                    prior = selected_by_rank.setdefault(rank, key)
+                    if prior != key:
+                        raise CompileFailure(
+                            Outcome.INVALID_INPUT,
+                            "conflicting_policy_revisions",
+                            obligation.id,
+                            prior,
+                            key,
+                        )
             categories = {self.policies[key].category for key in obligation.policy_ids}
             if not {"workload", "resource_intervals"} <= categories:
-                raise CompileFailure(Outcome.MISSING_POLICY, "required_policy_missing")
+                raise CompileFailure(
+                    Outcome.MISSING_POLICY,
+                    "required_policy_missing",
+                    obligation.id,
+                    *obligation.policy_ids,
+                )
             component = self.components[obligation.component_id]
             if any(
                 window.kind == "unavailable"
@@ -243,7 +293,12 @@ class SemesterModel:
                     )
                     for scope in scopes
                 ):
-                    raise CompileFailure(Outcome.MISSING_POLICY, "unavailability_policy_missing")
+                    raise CompileFailure(
+                        Outcome.MISSING_POLICY,
+                        "unavailability_policy_missing",
+                        obligation.id,
+                        *obligation.policy_ids,
+                    )
         for component in self.snapshot.components:
             if (
                 not component.instructors
@@ -251,7 +306,12 @@ class SemesterModel:
                 or component.required_minutes < 1
                 or any(req.id not in self.pools or req.quantity < 1 for req in component.resources)
             ):
-                raise CompileFailure(Outcome.INVALID_INPUT, "invalid_component_obligation")
+                raise CompileFailure(
+                    Outcome.INVALID_INPUT,
+                    "invalid_component_obligation",
+                    component.id,
+                    component.course_id,
+                )
 
     def _eligible(
         self,
@@ -275,7 +335,9 @@ class SemesterModel:
         placement = Placement(
             occurrence_id=obligation.id, space_id=room.id, starts_at=point, ends_at=end
         )
-        if not any(window.includes(placement) for window in obligation.windows):
+        if not any(window.includes(placement) for window in obligation.windows) and self.enabled(
+            "calendar_window", obligation.calendar_id, obligation.id
+        ):
             return None
         visit = Visit(placement, obligation, component, policies, buffers)
         hard: list[Finding] = []
@@ -283,11 +345,16 @@ class SemesterModel:
         room_checks(visit, {room.id: room}, hard)
         instructor_checks(visit, self.snapshot, hard, negotiated, {})
         reservation = visit.reservation()
-        if hard or any(
-            self.pools[req.id].campus_id != component.campus_id
-            or not available(self.pools[req.id], reservation)
+        disallowed = [
+            self.enabled(item.code, *item.occurrence_ids, *item.source_ids) for item in hard
+        ]
+        unavailable = [
+            self.enabled("resource_availability", req.id, obligation.id)
             for req in component.resources
-        ):
+            if self.pools[req.id].campus_id != component.campus_id
+            or not available(self.pools[req.id], reservation)
+        ]
+        if any(disallowed) or any(unavailable):
             return None
         flag = self.model.new_bool_var("placement")
         choice = Choice(visit, flag, bool(negotiated))
@@ -310,11 +377,12 @@ class SemesterModel:
             micros(start), micros(end) - micros(start), flag, "reservation"
         )
 
-    def _track(self, choices: list[TimeChoice]) -> None:
+    def _track(self, choices: list[TimeChoice], enforced: bool) -> None:
         self.check()
-        self.model.add_no_overlap(
-            [self._interval(item.starts_at, item.ends_at, item.selected) for item in choices]
-        )
+        if enforced:
+            self.model.add_no_overlap(
+                [self._interval(item.starts_at, item.ends_at, item.selected) for item in choices]
+            )
         if len({item.visit.component.campus_id for item in choices}) <= 1:
             return
         ordered = sorted(choices, key=lambda item: item.starts_at)
@@ -346,11 +414,14 @@ class SemesterModel:
                         and item.ends_at <= second.starts_at
                     ):
                         between.append(item.selected)
-                self.model.add_bool_or([~first.selected, ~second.selected, *between])
+                if self.enabled(
+                    "campus_travel", first.visit.id, second.visit.id, origin, destination
+                ):
+                    self.model.add_bool_or([~first.selected, ~second.selected, *between])
 
     def _budgets(self) -> None:
         def limit(
-            by_course: dict[UUID, list[cp_model.IntVar]], maximum: int
+            by_course: dict[UUID, list[cp_model.IntVar]], maximum: int, policy_ids: tuple[UUID, ...]
         ) -> list[cp_model.IntVar]:
             flags = []
             for choices in by_course.values():
@@ -358,12 +429,21 @@ class SemesterModel:
                 used = self.model.new_bool_var("course_in_conflict")
                 self.model.add_max_equality(used, choices)
                 flags.append(used)
-            self.model.add(sum(flags) <= maximum)
+            if flags:
+                enforced = self.enabled("negotiable_budget", *policy_ids, *sorted(by_course))
+            else:
+                enforced = True
+            if enforced:
+                self.model.add(sum(flags) <= maximum)
             return flags
 
-        self.course_flags = limit(self.course_conflicts, 5)
+        self.course_flags = limit(self.course_conflicts, 5, tuple(sorted(self.negotiable)))
         for policy, courses in self.negotiable.items():
-            limit(courses, NegotiablePayload.model_validate(self.policies[policy].payload).budget)
+            limit(
+                courses,
+                NegotiablePayload.model_validate(self.policies[policy].payload).budget,
+                (policy,),
+            )
 
 
 def solve(

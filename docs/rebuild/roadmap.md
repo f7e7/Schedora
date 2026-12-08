@@ -13,7 +13,7 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 | 10 | [Immutable semester input and independent validator](semester-validation.md). G08, G09, G11–G13, G23–G25, G27 and G30 are implemented. Global pool validation and frozen evidence prepare G26 and G36 integrations. | — |
 | 11 | [CP-SAT feasibility and PostgreSQL jobs](cp-sat-jobs.md). G31–G33, G37 and G38 are implemented with witness, finite infeasibility and unproved outcomes. G46 has native and independent evidence. | — |
 | 12 | [Lexicographic objectives, alternatives and Match Score](optimization.md). G34, G35 and G45 are verified. G46 now includes exact objective proof and score evidence. | — |
-| 13 | Verify diagnosed conflicts against the exact run. Distinguish proof from hypotheses and resource limits. | G39 |
+| 13 | [Evidence-based infeasibility diagnosis](infeasibility-diagnosis.md). Exact-run replay, bounded probes and Persian evidence view. G38 and G39 verified. | — |
 | 14 | Deliver opt-in hard-valid partial planning with explicit outstanding occurrences and minutes; exclude it from approval. | G40 |
 | 15 | Verify individual and combined changes, gate minimum claims on proof and implement non-mutating merge recommendations with explicit department decisions and transactional application. | G14, G15, G41, G42 |
 | 16 | Implement scoped manual editing, locks, revision checks and independent revalidation. | G43 |
@@ -31,4 +31,4 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 
 Use synthetic fixtures to prove edge cases and objective priority. Use PostgreSQL integration tests for permission boundaries, transactional behavior and historical evidence, and Playwright for real authorized Persian journeys. Keep mocked UI tests for deterministic error states and use live-backed checks for acceptance. Record observed outcomes and unresolved decisions in development progress.
 
-**Next phase** · Phase 13, Verified infeasibility diagnosis.
+**Next phase** · Phase 14, hard-valid partial planning with explicit unplaced obligations.

@@ -52,3 +52,5 @@ Phase 10 adds [semester input capture, availability and schedule evidence](docs/
 Phase 11 adds [leased scheduling jobs](docs/rebuild/cp-sat-jobs.md#api) with actor-scoped idempotency, progress and cancellation. The terminal state retains separate native result, product outcome, proof scope and linked independently validated revision.
 
 Phase 12 adds [lexicographic evidence, alternatives and Match Score](docs/rebuild/optimization.md). Clients opt in through `configuration.optimization`. Proven integer bounds, outcome, shortfall and alternative score evidence are available from the job resource.
+
+The [solver diagnosis contract](docs/rebuild/infeasibility-diagnosis.md) uses the terminal attempt and immutable snapshot, with CSRF and the job's existing read scope. It returns explicit proof classes, exact run references, and a distinct status for unproved or interrupted work.

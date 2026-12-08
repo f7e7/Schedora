@@ -111,3 +111,7 @@ code,
 .batch-review {
   overflow-wrap: anywhere;
 }
+
+.diagnostic-refs {
+  overflow-wrap: anywhere;
+}

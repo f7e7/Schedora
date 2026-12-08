@@ -4,6 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Response
 
+from schedora.academics.diagnosis import Diagnosis
 from schedora.academics.schedule_contract import Candidate, InstructorReplacement, LockCommand
 from schedora.academics.schedule_service import ScheduleService
 from schedora.academics.solver_contract import SolveRequest
@@ -45,6 +46,17 @@ def scheduling_router(
         principal: Annotated[Principal, Depends(current)],
     ) -> dict[str, object]:
         return jobs.inspect(principal, university_id, semester_id, key)
+
+    @router.post("/jobs/{key}/diagnosis")
+    def diagnose_job(
+        university_id: UUID,
+        semester_id: UUID,
+        key: UUID,
+        response: Response,
+        principal: Annotated[Principal, Depends(write)],
+    ) -> Diagnosis:
+        response.headers["Cache-Control"] = "no-store"
+        return jobs.diagnosis(principal, university_id, semester_id, key)
 
     @router.post("/jobs/{key}/cancel")
     def cancel_job(

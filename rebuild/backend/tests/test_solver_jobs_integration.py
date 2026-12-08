@@ -15,8 +15,10 @@ from test_policies_integration import actors as actors
 from test_schedule_integration import build_semester, route
 
 from schedora import solver_worker
+from schedora.academics.cp_scheduler import solve
 from schedora.academics.match_score import calculate
-from schedora.academics.schedule_contract import Validation
+from schedora.academics.schedule_contract import Snapshot, Validation
+from schedora.academics.schedule_models import SemesterSnapshot
 from schedora.academics.solver_contract import Outcome, SolveResult
 from schedora.academics.solver_jobs import Claim, SolverJobs
 from schedora.academics.solver_models import SchedulingAttempt, SchedulingJob
@@ -276,5 +278,61 @@ def test_cancel_crash_exhaustion_and_wall_time_have_separate_evidence(
             "solver_process_no_result",
             "solver_process_crashed",
         }
+    finally:
+        runtime.close()
+
+
+def test_diagnosis_is_scoped_and_replays_the_finished_attempt(
+    actors: Actors,
+    environment: tuple[Database, Settings],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured = snapshot_id(actors, monkeypatch)
+    database, settings = environment
+    with database.tenant_transaction(actors.tenant) as session:
+        original = session.get(SemesterSnapshot, UUID(captured))
+        assert original is not None
+        frozen = Snapshot.model_validate(original.payload).model_copy(update={"spaces": ()})
+        variant = SemesterSnapshot(
+            tenant_id=original.tenant_id,
+            semester_id=original.semester_id,
+            digest=frozen.digest(),
+            schema_version=frozen.schema_version,
+            payload=frozen.model_dump(mode="json"),
+            actor_id=original.actor_id,
+            created_at=original.created_at,
+        )
+        session.add(variant)
+        session.flush()
+        target = str(variant.id)
+
+    identifier = enqueue(actors, "diagnostic", target)
+    endpoint = f"{route(actors)}/jobs/{identifier}/diagnosis"
+    assert actors.manager.post(endpoint).status_code == 404
+    assert actors.owner.post(endpoint).status_code == 409
+
+    runtime = Database(settings.connection_url())
+    try:
+        queue = SolverJobs(Access(Auth(runtime, settings, actors.mailbox)))
+        claim = queue.claim(actors.tenant, uuid4())
+        assert claim is not None
+        execute(queue, claim, Event())
+        response = actors.owner.post(endpoint)
+        assert response.status_code == 200, response.text
+        assert response.headers["Cache-Control"] == "no-store"
+        report = response.json()
+        assert report["status"] == "proven"
+        assert report["snapshot_id"] == target
+        assert report["attempt_id"] == str(claim.attempt_id)
+        assert report["probes"][0]["native_status"] == "INFEASIBLE"
+
+        tampered_id = enqueue(actors, "diagnostic-bad-evidence", target)
+        tampered = queue.claim(actors.tenant, uuid4())
+        assert tampered is not None
+        result = solve(tampered.snapshot, tampered.configuration)
+        assert result.outcome is Outcome.PROVEN_INFEASIBLE
+        result.model_digest = "0" * 64
+        assert queue.finish(tampered, result)
+        assert actors.owner.post(f"{route(actors)}/jobs/{tampered_id}/diagnosis").status_code == 409
     finally:
         runtime.close()
