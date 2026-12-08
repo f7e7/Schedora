@@ -60,3 +60,7 @@ Store event timestamps in UTC-aware PostgreSQL columns. Treat local academic dat
 ## Greenfield Phase 08A module and release boundaries
 
 The active design lives in [rebuild technical design](docs/rebuild/technical-design.md). The independently versioned `rebuild/` modular monolith uses PostgreSQL as the authoritative store. Policy resolution freezes inputs upstream of CP-SAT. An independent validator gates every complete revision. Governance consumes validation evidence and report/dashboard read services consume only scope-authorized projections. PostgreSQL job delivery precedes any decision to introduce another runtime dependency. The [coverage audit](docs/rebuild/requirements-traceability.md) separates shipped behavior, missing runtime and policy decisions. Phase 25 dashboard acceptance precedes final security and pilot gates.
+
+## Greenfield Phase 10
+
+The [semester capture service](docs/rebuild/semester-validation.md) freezes PostgreSQL inputs and approved policy selection into a canonical, digest-addressed snapshot. Candidate revisions store the independent validator's result for that exact snapshot. The validator uses frozen UTC windows and explicit placements as inputs. Solver jobs and publication remain separate consumers of this evidence.

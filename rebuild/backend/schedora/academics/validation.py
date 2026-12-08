@@ -1,10 +1,11 @@
-from datetime import date, time
+from datetime import date, datetime, time
 from decimal import Decimal
 from functools import lru_cache
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import (
+    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
@@ -28,9 +29,13 @@ from schedora.academics.calendar import (
     RecurringSessionWeek,
     SessionException,
 )
+from schedora.academics.schedule_models import ComponentCapability, FacilityWindow, SpaceCapability
 from schedora.identity.auth import IdentityError
 
 CATALOGS: dict[str, tuple[type[VersionedRecord], str]] = {
+    "space_capabilities": (SpaceCapability, "امکانات فضای آموزشی"),
+    "component_capabilities": (ComponentCapability, "نیازهای امکانات جلسه"),
+    "facility_windows": (FacilityWindow, "بازه‌های دسترسی فضا و منبع"),
     "universities": (c.University, "دانشگاه"),
     "campuses": (c.Campus, "پردیس‌ها"),
     "faculties": (c.Faculty, "دانشکده‌ها"),
@@ -170,6 +175,8 @@ def field_adapter(model: type[VersionedRecord], name: str) -> TypeAdapter[Any]:
         return TypeAdapter(bool)
     if column.type.python_type is date:
         return TypeAdapter(date)
+    if column.type.python_type is datetime:
+        return TypeAdapter(AwareDatetime)
     if column.type.python_type is time:
         return TypeAdapter(time)
     return TypeAdapter(UUID)

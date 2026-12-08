@@ -39,6 +39,7 @@ class Actors:
     reviewer: TestClient
     manager: TestClient
     platform: TestClient
+    mailbox: Mailbox
 
     @property
     def path(self) -> str:
@@ -72,7 +73,7 @@ def actors(environment: tuple[Database, Settings]) -> Iterator[Actors]:
             "department_manager",
             department_id=str(demo_id(tenant, "department")),
         )
-        yield Actors(tenant, owner, reviewer, manager, platform)
+        yield Actors(tenant, owner, reviewer, manager, platform, mailbox)
 
 
 def draft(actors: Actors, **overrides: object) -> dict[str, object]:

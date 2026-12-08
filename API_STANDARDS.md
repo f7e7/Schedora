@@ -46,3 +46,5 @@ Existing catalog, bulk preview and confirm, workbook, identity and academic cale
 Phase 08 adds the [institutional policy contract](docs/rebuild/institutional-policies.md#api-and-evidence). Lifecycle writes accept an expected decision sequence, and effective lookup returns selected immutable revision evidence or explicit unresolved status.
 
 Phase 09 adds [program group counts and dated rule evidence](docs/rebuild/academic-rule-evaluation.md#api). Group reconciliation uses shared academic commands and an expected count revision. Rule evidence returns replayable typed inputs and Persian findings. It derives scope from the stored program.
+
+Phase 10 adds [semester input capture, availability and schedule evidence](docs/rebuild/semester-validation.md#authorized-api). The validation result separates hard validity, coverage and approved negotiable conflict budgets. A successful request can record a revision with a negative validation result.

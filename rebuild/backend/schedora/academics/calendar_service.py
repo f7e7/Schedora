@@ -217,7 +217,9 @@ class CalendarService:
             )
         )
 
-    def _plan(self, session: Session, tenant: UUID, calendar_id: UUID) -> Plan:
+    def _plan(
+        self, session: Session, tenant: UUID, calendar_id: UUID, *, check_placements: bool = True
+    ) -> Plan:
         calendar = self._calendar(session, tenant, calendar_id)
         repo = AcademicRepository(session, tenant)
         term = repo.require(Semester, calendar.semester_id)
@@ -290,6 +292,8 @@ class CalendarService:
             ],
         )
         result.problems.extend(problems)
+        if not check_placements:
+            return Plan(term, calendar, result, set(), self._coverage(components, result))
         assigned: dict[UUID, set[UUID]] = {}
         for row in self._rows(session, TeachingAssignment, tenant, term.id):
             assigned.setdefault(row.component_id, set()).add(row.professor_id)

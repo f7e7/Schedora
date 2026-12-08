@@ -71,3 +71,7 @@ Use the existing grants with explicit policy permissions. University administrat
 ## Greenfield Phase 09
 
 Only a department manager with the program's owning-department grant can write a program group count or its reconciliation. Program count and rule evaluation reads require a catalog grant covering the program's derived faculty and department. Term and cohort IDs must resolve inside the university, and the cohort must belong to the requested program. See [academic rule evidence](docs/rebuild/academic-rule-evaluation.md).
+
+## Greenfield Phase 10
+
+The instructor role manages its own availability through the authenticated membership. The scheduling evidence read permission applies to university administrators, scheduling operators and auditors. Only explicitly university-wide grants can read full snapshots and revisions. Scoped grants can read only availability projections for authorized assignments. University-wide administrators or operators may capture, validate and create evidence-backed locks. Facilities configuration uses the existing university-administrator catalog permission. See [semester evidence](docs/rebuild/semester-validation.md).

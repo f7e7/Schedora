@@ -7,8 +7,10 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from schedora.academics.institutional_policies import InstitutionalPolicies
 from schedora.academics.management import AcademicManagement
+from schedora.academics.schedule_service import ScheduleService
 from schedora.api.academic_management import academic_router
 from schedora.api.institutional_policies import policy_router
+from schedora.api.scheduling import scheduling_router
 from schedora.identity.access import Access, Invite
 from schedora.identity.auth import Auth, IdentityError, Principal, csrf_for, digest
 from schedora.identity.models import RoleGrant
@@ -231,4 +233,5 @@ def identity_router(auth: Auth) -> APIRouter:
 
     router.include_router(academic_router(AcademicManagement(access), current, write))
     router.include_router(policy_router(InstitutionalPolicies(access), current, write))
+    router.include_router(scheduling_router(ScheduleService(access), current, write))
     return router

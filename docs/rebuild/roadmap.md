@@ -10,7 +10,7 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 | 08A | Requirements coverage audit, provenance and delivery reconciliation. | Documentation only. |
 | 08 | [Institutional policy lifecycle and precedence](institutional-policies.md). G28 is implemented with synthetic conflict-budget fixtures. The institution still owns the [pending choices](institutional-decision-register.md). | — |
 | 09 | [Dated rule evaluation](academic-rule-evaluation.md), hierarchy and curriculum pin regression, scoped curriculum relationships, plus group counts and reconciliation. G02–G06 and G29 are verified. | — |
-| 10 | Capture immutable full-term input, add instructor/resource windows and enforce component contact obligations, qualifications, capacities and all collision classes in the independent validator. Verify all five existing component kinds in one round trip. | G08, G09, G11, G12, G13, G23, G24, G25, G27, G30 |
+| 10 | [Immutable semester input and independent validator](semester-validation.md). G08, G09, G11–G13, G23–G25, G27 and G30 are implemented. Global pool validation and frozen evidence prepare G26 and G36 integrations. | — |
 | 11 | Deliver CP-SAT with durable jobs, approved patterns, scope checks, hard/negotiable separation and outcome evidence. Preserve failed, cancelled and time-limited outcomes. | G31, G32, G33, G37 |
 | 12 | Use the exact nine priorities. Generate complete distinct alternatives, then calculate and persist separate Match Score evidence. | G34, G35, G45 |
 | 13 | Verify diagnosed conflicts against the exact run. Distinguish proof from hypotheses and resource limits. | G38, G39 |
@@ -31,4 +31,4 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 
 Use synthetic fixtures to prove edge cases and objective priority. Use PostgreSQL integration tests for permission boundaries, transactional behavior and historical evidence, and Playwright for real authorized Persian journeys. Keep mocked UI tests for deterministic error states and use live-backed checks for acceptance. Record observed outcomes and unresolved decisions in development progress.
 
-**Next phase** · Phase 10, Full-semester model inputs and independent validator.
+**Next phase** · Phase 11, CP-SAT and durable jobs.

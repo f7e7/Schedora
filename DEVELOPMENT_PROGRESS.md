@@ -1,5 +1,14 @@
 # Schedora development progress
 
+## Rebuild Phase 10 — Full-semester snapshot and independent schedule validator
+
+- **Status** — G08, G09, G11–G13, G23–G25, G27 and G30 implemented and tested. G26 now has global resource-pool evidence. G36 now has an independent validator and immutable revision evidence.
+- **Completed work** — Captured source revisions, approved policies, dates, workload, facilities, instructor windows and locks as canonical SHA-256 snapshots. Added self-owned availability and scoped assignment projections. Independently validate candidates and persist separate hard, completeness and negotiable conflict results with Persian evidence.
+- **Modified modules** — Added the scheduling contracts, snapshot service and independent validator, scheduling API, academic facility catalogs and migration `20261208_09`. Updated the [semester evidence contract](docs/rebuild/semester-validation.md), architecture, permissions, domain, schema, roadmap and traceability.
+- **Verification** — 70 Pytest cases including 32 PostgreSQL integration cases. The round trip contains all five component kinds and dates at both semester boundaries. Tested exact contact and omissions, calendar windows, qualifications including occupied dates after midnight, workload limits and conversion, approved unavailability, all collision families, room capability and capacity, pool capacity, availability and closure, setup and travel, locks and negotiable budgets. An adversarial candidate claiming feasibility was rejected. Five Vitest cases, eight desktop/mobile Playwright checks, Ruff lint and format, strict mypy, Prettier, ESLint, TypeScript, build, Compose and Alembic drift checks passed.
+- **Acceptance and limits** — Workload and resource policy values require university approval. Instructor submission uses the API. Edit, composite and publication integration still own the remaining G26 and G36 criteria. Phase 11 is the next separate delivery phase.
+- **Commit and push verification** — Locate this commit with `git log -1 --format=%H --fixed-strings --grep="feat(phase-10): implement semester snapshots and independent validation" -- DEVELOPMENT_PROGRESS.md`. Fetch and verify the resulting commit against `origin/codex/schedora-rebuild`.
+
 ## Rebuild Phase 09 — Explainable academic rule evaluation
 
 - **Status** — G02, G03, G04, G05, G06 and G29 implemented and tested.

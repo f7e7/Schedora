@@ -124,4 +124,8 @@ Use existing curriculum, cohort, catalog, group, enrollment, appointment, qualif
 
 Existing course relationships can be attached to a curriculum version. That relationship references a course in the version while permitting an active related course elsewhere in the university catalog. The cohort's pin determines applicable relationships. The [dated rule evaluator](docs/rebuild/academic-rule-evaluation.md) records applicability, qualification, policy and other facts with their source revisions.
 
+## Greenfield Phase 10
+
+A [semester snapshot](docs/rebuild/semester-validation.md) freezes dated teaching obligations separately from candidate placements and workload credits. Rooms and pools expose capabilities, capacity and half-open availability windows. Explicit lock records refer to one evidence revision and selected occurrence. New evidence pins verified placement issues and does not change the original snapshot.
+
 Phase 10 snapshots minutes, dated obligations, memberships, qualifications, scoped windows and resource capacities. Phase 11 adds run and job evidence. Phase 12 binds placements, objective proofs and score evidence to exact snapshot and schedule revisions. Phase 18 pins departmental selections and President decisions. Phase 19 stores activation, supersession, amendments and notification attempts. Each candidate merge retains links to original offerings and requires an authorized decision before apply. See [field and authority mapping](docs/rebuild/requirements-traceability.md).

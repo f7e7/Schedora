@@ -95,7 +95,7 @@ def test_upgrade_metadata_and_reversible_empty_schema(
     migrated_database: tuple[Database, Config],
 ) -> None:
     database, config = migrated_database
-    assert database.migration_revision() == "20261208_08"
+    assert database.migration_revision() == "20261208_09"
     assert "teaching_occurrences" in inspect(database.engine).get_table_names()
     command.check(config)
 
@@ -296,7 +296,7 @@ def test_historical_rows_reject_delete_and_truncate(database: Database, tenant: 
         pytest.raises(DBAPIError, match="academic history"),
         database.tenant_transaction(tenant) as session,
     ):
-        session.execute(text("TRUNCATE teaching_occurrences"))
+        session.execute(text("TRUNCATE teaching_occurrences, schedule_locks"))
     with pytest.raises(IntegrityError), database.tenant_transaction(tenant) as session:
         session.execute(delete(Course).where(Course.id == demo_id(tenant, "course")))
 

@@ -99,3 +99,7 @@ Migration `20261208_07` adds `institutional_policy_versions` and `institutional_
 ## Greenfield Phase 09
 
 Migration `20261208_08` adds `program_group_counts` with forced tenant RLS, a nonnegative intended count and a unique university/semester/program key. It extends `course_relationships` with a nullable curriculum version and a compound constraint linking a scoped relationship to its source curriculum course. Version-aware uniqueness also covers existing unversioned relationships. Downgrade refuses to discard populated Phase 09 records.
+
+## Greenfield Phase 10
+
+Migration `20261208_09` adds instructor and facility windows, space and component capabilities, semester snapshots, schedule revisions and schedule locks. The seven tables use tenant RLS. Snapshots and revisions reject updates, deletes and truncation. Snapshot digests are unique within a university and semester. Locks bind a term occurrence to a revision of the same term and university. Downgrade guards against discarding populated tables.
