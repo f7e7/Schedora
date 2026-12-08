@@ -117,3 +117,5 @@ Migration `20261208_12` enforces immutable partial job mode and blocks revision 
 Migration `20261208_13` records immutable [corrections, merge proposals, decisions and effective enrollment mappings](docs/rebuild/recommendations.md).
 
 Migration `20261208_14` extends placement lock fields and adds immutable edit and lock evidence. [Draft editing and placement locks](docs/rebuild/draft-editing.md)
+
+Migration `20261208_15` adds tenant-scoped immutable [scenario inputs and expiring repair evidence](docs/rebuild/scenarios.md).

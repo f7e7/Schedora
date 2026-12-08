@@ -60,3 +60,5 @@ The [solver diagnosis contract](docs/rebuild/infeasibility-diagnosis.md) uses th
 [Correction search and merge decisions](docs/rebuild/recommendations.md) expose scoped immutable evidence through the semester scheduling API.
 
 [Draft editing and locks](docs/rebuild/draft-editing.md) use the immutable source revision and expected snapshot digest. Save repeats the preview's independent checks inside the write transaction.
+
+[Scenario and repair commands](docs/rebuild/scenarios.md) use the immutable base revision and explicit hypothetical changes with scoped retention.

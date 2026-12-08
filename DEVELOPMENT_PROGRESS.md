@@ -1,5 +1,13 @@
 # Schedora development progress
 
+## Rebuild Phase 17 — What-if scenarios and incremental schedule repair
+
+- **Status and scope** — G44 implemented. Scoped scenario records retain independent proposed inputs, frozen base and prepared references, canonical digest, repair and validation evidence, and comparison. The Persian RTL workspace creates, loads, evaluates and compares scenarios.
+- **Modules** — Scenario overlay contracts, bounded repair, score comparison, service and API, migration `20261208_15`, retention cleanup, and frontend workspace.
+- **Verification** — 108 pytest cases including 41 PostgreSQL integrations, 5 Vitest cases, and 16 Playwright cases passed. Ruff, mypy, ESLint, Prettier, TypeScript, Vite build, Compose readiness, and Alembic head and schema checks passed. The PostgreSQL case verified immutable replay, scoped access, no changes to the official snapshot or revision, and expired-scenario cleanup.
+- **Acceptance and limits** — Start with the directly affected occurrences free and all others pinned. A proved restricted contradiction permits expansion over unprotected placements with the same full constraint model. Synthetic tests proved expansion for a shared pool and preserved elapsed and locked placements. The minimum refers to changed retained placements and requires finite-domain proof. Broader calendar or policy changes use prepared approved snapshots. Active schedules and academic records are isolated from scenario writes.
+- **Git** — Find the commit with `git log -1 --format=%H --grep="^feat(phase-17): implement what-if analysis and incremental repair$"`. Compare that hash with `git ls-remote origin refs/heads/codex/schedora-rebuild`.
+
 ## Rebuild Phase 16 — Manual schedule editing and placement locks
 
 - **Status and scope** — G43 implemented and the draft portion of G36 verified. Authorized university scheduling operators preview, compare and save immutable successor drafts. The Persian RTL editor uses keyboard-accessible controls and shows active locks, validation and revision lineage.

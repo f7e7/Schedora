@@ -7,6 +7,8 @@ from fastapi import APIRouter, Depends, Header, Response
 from schedora.academics.corrections import CorrectionRequest
 from schedora.academics.course_merges import CourseMerges, MergePair, MergeReview
 from schedora.academics.diagnosis import Diagnosis
+from schedora.academics.scenario_inputs import ScenarioRequest
+from schedora.academics.scenarios import Scenarios
 from schedora.academics.schedule_contract import (
     Candidate,
     DraftEditCommand,
@@ -30,6 +32,47 @@ def scheduling_router(
     )
     jobs = SolverJobs(service.access)
     merges = CourseMerges(service.access)
+    scenarios = Scenarios(service)
+
+    @router.post("/revisions/{key}/scenarios", status_code=201)
+    def create_scenario(
+        university_id: UUID,
+        semester_id: UUID,
+        key: UUID,
+        body: ScenarioRequest,
+        principal: Annotated[Principal, Depends(write)],
+    ) -> dict[str, object]:
+        return scenarios.create(principal, university_id, semester_id, key, body)
+
+    @router.post("/scenarios/cleanup")
+    def cleanup_scenarios(
+        university_id: UUID,
+        semester_id: UUID,
+        principal: Annotated[Principal, Depends(write)],
+    ) -> dict[str, int]:
+        return scenarios.cleanup(principal, university_id, semester_id)
+
+    @router.get("/scenarios/{key}")
+    def inspect_scenario(
+        university_id: UUID,
+        semester_id: UUID,
+        key: UUID,
+        response: Response,
+        principal: Annotated[Principal, Depends(current)],
+    ) -> dict[str, object]:
+        response.headers["Cache-Control"] = "no-store"
+        return scenarios.inspect(principal, university_id, semester_id, key)
+
+    @router.post("/scenarios/{key}/repair")
+    def repair_scenario(
+        university_id: UUID,
+        semester_id: UUID,
+        key: UUID,
+        response: Response,
+        principal: Annotated[Principal, Depends(write)],
+    ) -> dict[str, object]:
+        response.headers["Cache-Control"] = "no-store"
+        return scenarios.evaluate(principal, university_id, semester_id, key)
 
     @router.post("/revisions/{key}/corrections", status_code=201)
     def corrections(

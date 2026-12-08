@@ -85,3 +85,5 @@ The [solver diagnosis view and endpoint](docs/rebuild/infeasibility-diagnosis.md
 [Course merge decisions](docs/rebuild/recommendations.md) require the owning department manager and any additional accounts named in the activated policy with scoped approval. Scheduling writers can request correction evidence within existing revision visibility.
 
 [Manual draft editing](docs/rebuild/draft-editing.md) uses university-scoped schedule write. Lock changes require the same grant and the lock owner or university management authority.
+
+[Scenario creation and repair](docs/rebuild/scenarios.md) require university scheduling write and base-revision access. Only the creator or granted oversight can read evidence. University administrators can clean up expired scenarios.

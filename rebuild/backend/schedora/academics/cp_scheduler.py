@@ -112,6 +112,7 @@ class SemesterModel:
         self.pools = {row.id: row for row in snapshot.resources}
         self.locks = {row.placement.occurrence_id: row for row in snapshot.locks}
         self.choices: list[Choice] = []
+        self.additional_starts: dict[UUID, datetime] = {}
         self.empty: list[UUID] = []
         self.covered_minutes: list[cp_model.LinearExpr] = []
         self.empty_domain_constraints: dict[UUID, tuple[str, ...]] = {}
@@ -157,16 +158,17 @@ class SemesterModel:
                 self.observe("lock", (lock.id, lock.revision_id, obligation.id))
             groups: dict[datetime, list[Choice]] = defaultdict(list)
             self.rejections.clear()
-            for point in sorted(
-                set(
-                    candidate_starts(
-                        obligation,
-                        lock,
-                        timedelta(minutes=self.config.grid_minutes),
-                        self.check,
-                    )
+            starts = set(
+                candidate_starts(
+                    obligation,
+                    lock,
+                    timedelta(minutes=self.config.grid_minutes),
+                    self.check,
                 )
-            ):
+            )
+            if obligation.id in self.additional_starts and (lock is None or not lock.lock_time):
+                starts.add(self.additional_starts[obligation.id])
+            for point in sorted(starts):
                 for room in rooms:
                     self.check()
                     tested += 1
