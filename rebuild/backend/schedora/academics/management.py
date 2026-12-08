@@ -276,10 +276,20 @@ class AcademicManagement:
         return self._apply(session, principal, tenant, command)
 
     def _apply(
-        self, session: Session, principal: Principal, tenant: UUID, command: Command
+        self,
+        session: Session,
+        principal: Principal,
+        tenant: UUID,
+        command: Command,
+        *,
+        delegated_department: UUID | None = None,
     ) -> dict[str, object]:
         model = model_for(command.catalog)
         departments = self._departments(session, principal, tenant)
+        if delegated_department is not None:
+            if departments is not None and delegated_department not in departments:
+                raise InputError(404, "not_found")
+            departments = [delegated_department]
         scoped = departments is not None
         if model is c.University:
             if not principal.platform_admin:

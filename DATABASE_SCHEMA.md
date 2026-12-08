@@ -123,3 +123,5 @@ Migration `20261208_15` adds tenant-scoped immutable [scenario inputs and expiri
 Migration `20261208_16` adds tenant-scoped immutable [governance records](docs/rebuild/governance.md) and exact revision links for selections, submissions and presidential decisions.
 
 Migration `20261208_17` adds the RLS-protected [publication chain, amendment evidence and transactional notification outbox](docs/rebuild/publication.md). Immutable publication rows have at most one predecessor and successor in the same tenant and semester. Delivery rows are unique per publication, membership and channel.
+
+Migration `20261208_18` adds tenant-scoped [integration accounts and append-only receipts](docs/rebuild/reports-and-integrations.md). A tenant-aware foreign key pins the credential to one explicit role grant. Reports reuse existing immutable revision, publication and snapshot tables.

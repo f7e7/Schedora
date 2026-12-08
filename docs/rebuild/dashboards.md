@@ -2,6 +2,8 @@
 
 Phase 25 builds dashboard views on live read projections from Phases 18–21. Phase 05–07 administration forms and readiness checks remain available. Dashboard acceptance uses persistent synthetic records and real API responses.
 
+Reuse [Phase 20 published projections](reports-and-integrations.md) for personal timetables, scoped meeting counts, contact minutes, utilization and coverage. They bind each result to a selected publication revision and apply the same authorization as report exports. Retain the dashboard's action-specific permission checks and show unavailable university-wide metrics explicitly for scoped roles.
+
 | Role | Authorized data and primary actions |
 | --- | --- |
 | Platform administrator | University provisioning and onboarding state. Platform grants alone expose no academic facts. |

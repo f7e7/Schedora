@@ -20,6 +20,7 @@ from schedora.academics.solver_contract import PartialSolveRequest, SolveRequest
 from schedora.academics.solver_jobs import SolverJobs
 from schedora.api.governance import governance_router
 from schedora.api.publication import publication_router
+from schedora.api.reports import report_router
 from schedora.identity.auth import Principal
 
 
@@ -289,4 +290,5 @@ def scheduling_router(
 
     router.include_router(governance_router(service, current, write))
     router.include_router(publication_router(service, current, write))
+    router.include_router(report_router(service, current, write))
     return router

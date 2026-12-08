@@ -123,3 +123,18 @@ code,
 .timetable-editor input[type="checkbox"] {
   min-block-size: auto;
 }
+
+.report-workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.report-workspace fieldset {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.6rem;
+  justify-items: start;
+}
+
+.report-workspace select {
+  max-inline-size: 100%;
+}

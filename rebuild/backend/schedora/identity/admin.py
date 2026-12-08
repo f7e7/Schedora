@@ -74,6 +74,8 @@ def provision_runtime(database: Database, settings: Settings) -> None:
             "GRANT SELECT, INSERT, UPDATE ON auth_sessions, auth_password_recoveries, "
             "identity_memberships, identity_grants, identity_invitations TO {}",
             "GRANT SELECT, INSERT ON identity_audit TO {}",
+            "GRANT SELECT, INSERT ON integration_accounts, integration_operations TO {}",
+            "GRANT UPDATE (revoked_at, revoked_by) ON integration_accounts TO {}",
             "GRANT SELECT, INSERT ON academic_changes TO {}",
             "GRANT SELECT, INSERT ON institutional_policy_versions, "
             "institutional_policy_decisions TO {}",

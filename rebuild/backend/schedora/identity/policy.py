@@ -34,6 +34,8 @@ class Permission(StrEnum):
     PRESIDENT_REVIEW = "governance.president.review"
     DEPARTMENT_SELECT = "governance.department.select"
     PUBLISH = "governance.publish"
+    REPORT_READ = "reports.read"
+    REPORT_EXPORT = "reports.export"
 
 
 READ = frozenset({Permission.CATALOG})
@@ -64,6 +66,17 @@ PERMISSIONS = {
     Role.PUBLISHER: frozenset({Permission.PUBLISH}),
     Role.AUDITOR: READ | POLICY_READ | {Permission.AUDIT, Permission.SCHEDULE_READ},
 }
+for role in (
+    Role.UNIVERSITY_ADMIN,
+    Role.EDUCATION_MANAGER,
+    Role.FACULTY_MANAGER,
+    Role.DEPARTMENT_MANAGER,
+    Role.SCHEDULING_OPERATOR,
+    Role.AUDITOR,
+):
+    PERMISSIONS[role] |= {Permission.REPORT_READ}
+for role in (Role.UNIVERSITY_ADMIN, Role.EDUCATION_MANAGER):
+    PERMISSIONS[role] |= {Permission.REPORT_EXPORT}
 
 
 @dataclass(frozen=True)

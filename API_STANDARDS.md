@@ -66,3 +66,5 @@ The [solver diagnosis contract](docs/rebuild/infeasibility-diagnosis.md) uses th
 [Schedule governance](docs/rebuild/governance.md) uses exact alternative and composite revision references and optimistic department selection versions.
 
 [Publication](docs/rebuild/publication.md#api) pins the exact approved submission and revision plus the expected active publication. Readiness repeats the activation checks without persisting a publication. Notification status is aggregated for publishers, and inbox reads derive the recipient from the authenticated identity.
+
+[Published reports and integrations](docs/rebuild/reports-and-integrations.md) expose version-pinned, private projections and file exports. Integration writes require the separately scoped bearer credential, an idempotency key and the same validated domain command used for manual and workbook writes.

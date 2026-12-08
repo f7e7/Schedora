@@ -10,6 +10,7 @@ from schedora.academics.management import AcademicManagement
 from schedora.academics.schedule_service import ScheduleService
 from schedora.api.academic_management import academic_router
 from schedora.api.institutional_policies import policy_router
+from schedora.api.integration import integration_router
 from schedora.api.scheduling import scheduling_router
 from schedora.identity.access import Access, Invite
 from schedora.identity.auth import Auth, IdentityError, Principal, csrf_for, digest
@@ -231,7 +232,9 @@ def identity_router(auth: Auth) -> APIRouter:
     ) -> list[dict[str, object]]:
         return access.audit(principal, university_id)
 
-    router.include_router(academic_router(AcademicManagement(access), current, write))
+    management = AcademicManagement(access)
+    router.include_router(academic_router(management, current, write))
+    router.include_router(integration_router(management, current, write))
     router.include_router(policy_router(InstitutionalPolicies(access), current, write))
     router.include_router(scheduling_router(ScheduleService(access), current, write))
     return router

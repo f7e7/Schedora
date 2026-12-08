@@ -7,6 +7,7 @@ import DiagnosisPage from "./diagnosis";
 import PartialPlanning from "./partial-planning";
 import GovernanceWorkspace from "./governance-workspace";
 import PublicationWorkspace from "./publication-workspace";
+import ReportWorkspace from "./report-workspace";
 import ScenarioWorkspace from "./scenario-workspace";
 import TimetableEditor from "./timetable-editor";
 import "./style.css";
@@ -22,6 +23,7 @@ const pages: Record<string, React.ReactNode> = {
   "/scheduling/scenarios": <ScenarioWorkspace />,
   "/scheduling/governance": <GovernanceWorkspace />,
   "/scheduling/publication": <PublicationWorkspace />,
+  "/scheduling/reports": <ReportWorkspace />,
 };
 
 createRoot(root).render(

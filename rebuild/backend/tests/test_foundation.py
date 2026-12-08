@@ -42,7 +42,7 @@ def test_liveness_and_correlated_problem(settings: Settings) -> None:
 @pytest.mark.parametrize(
     ("revision", "status", "database"),
     [
-        ("20261208_17", 200, "ready"),
+        ("20261208_18", 200, "ready"),
         (None, 503, "migration_required"),
         ("outdated", 503, "migration_required"),
     ],

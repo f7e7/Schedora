@@ -1,5 +1,13 @@
 # Schedora development progress
 
+## Rebuild Phase 20 — Personal portals, reports and external integration
+
+- **Status and scope** — G55 and G57–G60 implemented. G61 delivers XLSX, PDF, CSV, JSON and calendar exports. Persian typography and final RTL presentation remain Phase 21.
+- **Modules** — Reusable published snapshot projections, report and export routes, Persian portal, scope-bound integration accounts and transactional command receipts, migration `20261208_18`.
+- **Verification** — 114 Pytest cases including 45 PostgreSQL integrations, 5 Vitest cases and 22 Playwright desktop/mobile cases passed. The two targeted PostgreSQL cases verified personal ownership, scoped aggregate filtering, exact historical revisions, export equivalence, stable calendar move and cancellation identity, form and workbook validation parity, replay, stale writes and revocation. The browser report flow used mocked API responses. Ruff, mypy, ESLint, Prettier, TypeScript, Vite build, Compose readiness, and Alembic upgrade, empty-schema downgrade and drift checks passed. A synthetic PDF was rendered and reviewed with Poppler.
+- **Acceptance and limits** — Personal views and exports derive the subject from membership and use the active publication. Staff reports pin one authorized revision and aggregate after filtering. Calendar moves and cancellations preserve the occurrence UID. Integration commands use the same domain validation as forms and workbook import, with live grant checks and optimistic revision handling. The Phase 25 dashboards can reuse these projections.
+- **Git** — Find the commit with `git log -1 --format=%H --grep="^feat(phase-20): implement portals reports and integration$"`. Compare that hash with `git ls-remote origin refs/heads/codex/schedora-rebuild`.
+
 ## Rebuild Phase 19 — Publication, amendments and notifications
 
 - **Status and scope** — Closes G36, G50–G53 for exact-revision publication, controlled republishing and in-app notification delivery. Explicit publisher grants and effective institutional policy guard activation. A fresh independent validation and approval evidence are pinned in the immutable publication record.

@@ -96,6 +96,7 @@ SCOPE_CHECK = """
 class RoleGrant(TenantRecord):
     __tablename__ = "identity_grants"
     __table_args__ = (
+        tenant_key("id"),
         tenant_link("identity_memberships", "membership_id"),
         tenant_link("campuses", "campus_id"),
         tenant_link("faculties", "faculty_id"),

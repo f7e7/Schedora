@@ -93,3 +93,7 @@ The [solver diagnosis view and endpoint](docs/rebuild/infeasibility-diagnosis.md
 ## Greenfield Phase 19
 
 The explicit publisher grant permits readiness, activation and aggregate notification status. University-wide schedule writers register amendments and submit the new revision through governance. The explicit President grant authorizes the exact presidential decision. Publishers and university-wide governance readers can inspect publication history. Student and professor inboxes derive the recipient from the current authenticated membership and active matching personal grant. [Publication and delivery](docs/rebuild/publication.md)
+
+## Greenfield Phase 20
+
+Student and professor reports derive the subject from the authenticated membership. The active publication is the only selectable personal revision. Staff report scope applies before placement rows and aggregate values are built. University administrators and education managers have staff export authority. University-wide scope is required for history, full score and solver-job summaries. An integration credential delegates selected academic actions from one live university administrator or department manager grant. The API checks both the credential and its live owner grant. [Reports and integration access](docs/rebuild/reports-and-integrations.md)
