@@ -8,10 +8,17 @@ from sqlalchemy.orm import Session
 
 from schedora.academics.diagnosis import Diagnosis, EvidenceMismatch, diagnose
 from schedora.academics.match_score import calculate
+from schedora.academics.partial_planning import account_for_partial_plan
 from schedora.academics.schedule_contract import Candidate, Placement, Snapshot
 from schedora.academics.schedule_models import ScheduleRevision, SemesterSnapshot
 from schedora.academics.schedule_validator import validate
-from schedora.academics.solver_contract import Outcome, SolverConfig, SolveRequest, SolveResult
+from schedora.academics.solver_contract import (
+    Outcome,
+    PartialSolveRequest,
+    SolverConfig,
+    SolveRequest,
+    SolveResult,
+)
 from schedora.academics.solver_models import (
     SchedulingAlternative,
     SchedulingAttempt,
@@ -132,6 +139,7 @@ class SolverJobs:
             "snapshot_digest": job.snapshot_digest,
             "actor_id": job.actor_id,
             "configuration": job.configuration,
+            "mode": "partial" if job.configuration.get("partial") is True else "complete",
             "attempts": job.attempts,
             "created_at": job.created_at,
             "started_at": job.started_at,
@@ -177,7 +185,7 @@ class SolverJobs:
         principal: Principal,
         tenant: UUID,
         term: UUID,
-        body: SolveRequest,
+        body: SolveRequest | PartialSolveRequest,
         idempotency_key: str,
     ) -> dict[str, object]:
         self.access._mode(tenant)
@@ -189,6 +197,8 @@ class SolverJobs:
             if snapshot is None or snapshot.tenant_id != tenant or snapshot.semester_id != term:
                 raise InputError(404, "not_found")
             config = body.configuration.model_dump(mode="json", exclude_none=True)
+            if isinstance(body, PartialSolveRequest):
+                config["partial"] = True
             old = session.scalar(
                 select(SchedulingJob).where(
                     SchedulingJob.tenant_id == tenant,
@@ -278,6 +288,8 @@ class SolverJobs:
             job = self._authorized_job(
                 session, self._find(session, tenant, job_id), principal, tenant, term
             )
+            if job.configuration.get("partial") is True:
+                raise InputError(409, "partial_run_has_separate_evidence")
             if job.state != "finished" or job.result is None:
                 raise InputError(409, "solver_run_not_finished")
             finished = session.scalar(
@@ -465,7 +477,25 @@ class SolverJobs:
                 or result.configuration != claim.configuration
             ):
                 result = self._result(job, Outcome.INVALID_INPUT, "result_evidence_mismatch")
-            if result.outcome in {Outcome.FEASIBLE, Outcome.OPTIMAL} or result.placements:
+            result.partial_plan = None
+            if claim.configuration.partial:
+                if (
+                    result.placements
+                    or result.outcome in {Outcome.OPTIMAL, Outcome.FEASIBLE}
+                    or (result.outcome == Outcome.TIME_LIMIT and result.native_status == "FEASIBLE")
+                ):
+                    result.validation = validate(
+                        claim.snapshot, Candidate(placements=result.placements)
+                    )
+                    result.partial_plan = account_for_partial_plan(claim.snapshot, result)
+                    timestamp = now(session)
+                    if job.lease_until is None or job.lease_until <= timestamp:
+                        return False
+                    if result.partial_plan is None:
+                        result.outcome = Outcome.INVALID_INPUT
+                        result.termination_reason = "partial_independent_validation_rejected"
+                        result.proof = "none"
+            elif result.outcome in {Outcome.FEASIBLE, Outcome.OPTIMAL} or result.placements:
                 validated = validate(claim.snapshot, Candidate(placements=result.placements))
                 result.validation = validated
                 timestamp = now(session)

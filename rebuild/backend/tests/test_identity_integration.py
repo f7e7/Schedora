@@ -103,9 +103,12 @@ def enroll(
     login(receiver, email)
 
 
-def client(settings: Settings, mailbox: Mailbox) -> TestClient:
+def client(settings: Settings, mailbox: Mailbox, *, source_ip: str = "testclient") -> TestClient:
     return TestClient(
-        create_app(settings, mailer=mailbox), base_url=ORIGIN, headers={"Origin": ORIGIN}
+        create_app(settings, mailer=mailbox),
+        base_url=ORIGIN,
+        headers={"Origin": ORIGIN},
+        client=(source_ip, 50000),
     )
 
 

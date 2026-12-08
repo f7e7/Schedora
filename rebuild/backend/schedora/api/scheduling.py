@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header, Response
 from schedora.academics.diagnosis import Diagnosis
 from schedora.academics.schedule_contract import Candidate, InstructorReplacement, LockCommand
 from schedora.academics.schedule_service import ScheduleService
-from schedora.academics.solver_contract import SolveRequest
+from schedora.academics.solver_contract import PartialSolveRequest, SolveRequest
 from schedora.academics.solver_jobs import SolverJobs
 from schedora.identity.auth import Principal
 
@@ -28,6 +28,21 @@ def scheduling_router(
         university_id: UUID,
         semester_id: UUID,
         body: SolveRequest,
+        response: Response,
+        principal: Annotated[Principal, Depends(write)],
+        idempotency_key: Annotated[str, Header(pattern=r"^[a-zA-Z0-9._:-]{1,80}$")],
+    ) -> dict[str, object]:
+        job = jobs.submit(principal, university_id, semester_id, body, idempotency_key)
+        response.headers["Location"] = (
+            f"/api/v1/universities/{university_id}/semesters/{semester_id}/scheduling/jobs/{job['id']}"
+        )
+        return job
+
+    @router.post("/partial-plans", status_code=202)
+    def enqueue_partial(
+        university_id: UUID,
+        semester_id: UUID,
+        body: PartialSolveRequest,
         response: Response,
         principal: Annotated[Principal, Depends(write)],
         idempotency_key: Annotated[str, Header(pattern=r"^[a-zA-Z0-9._:-]{1,80}$")],

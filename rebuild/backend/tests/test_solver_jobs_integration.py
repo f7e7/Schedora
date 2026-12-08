@@ -336,3 +336,103 @@ def test_diagnosis_is_scoped_and_replays_the_finished_attempt(
         assert actors.owner.post(f"{route(actors)}/jobs/{tampered_id}/diagnosis").status_code == 409
     finally:
         runtime.close()
+
+
+def test_partial_job_is_opt_in_and_isolated_from_revisions_and_alternatives(
+    actors: Actors,
+    environment: tuple[Database, Settings],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    snapshot = snapshot_id(actors, monkeypatch)
+    database, settings = environment
+    base = route(actors)
+    complete_id = enqueue(actors, "complete-reference", snapshot)
+    payload = {"snapshot_id": snapshot, "configuration": {"grid_minutes": 60}}
+    partial_route = base + "/partial-plans"
+    assert (
+        actors.manager.post(
+            partial_route,
+            json=payload,
+            headers={"Idempotency-Key": "scoped"},
+        ).status_code
+        == 404
+    )
+    assert (
+        actors.owner.post(
+            base + "/jobs",
+            json={**payload, "configuration": {"partial": True}},
+            headers={"Idempotency-Key": "forged"},
+        ).status_code
+        == 422
+    )
+    response = actors.owner.post(
+        partial_route,
+        json=payload,
+        headers={"Idempotency-Key": "partial"},
+    )
+    assert response.status_code == 202, response.text
+    identifier = response.json()["id"]
+    job_url = response.headers["Location"]
+    assert actors.manager.get(job_url).status_code == 404
+    runtime = Database(settings.connection_url())
+    try:
+        queue = SolverJobs(Access(Auth(runtime, settings, actors.mailbox)))
+        complete = queue.claim(actors.tenant, uuid4())
+        assert complete is not None and str(complete.job_id) == complete_id
+        execute(queue, complete, Event())
+        complete_revision = actors.owner.get(base + "/jobs/" + complete_id).json()["revision_id"]
+        assert complete_revision is not None
+        partial = queue.claim(actors.tenant, uuid4())
+        assert partial is not None and partial.configuration.partial
+        for sql in (
+            "UPDATE scheduling_jobs SET revision_id = :revision WHERE id = :job",
+            "UPDATE scheduling_jobs SET configuration = '{}'::jsonb WHERE id = :job",
+            """
+            INSERT INTO scheduling_alternatives
+              (id, tenant_id, semester_id, job_id, revision_id, rank, evidence, score)
+            VALUES (gen_random_uuid(), :tenant, :term, :job, :revision, 1, '{}', '{}')
+            """,
+        ):
+            with (
+                pytest.raises(DBAPIError) as violation,
+                runtime.tenant_transaction(actors.tenant) as tx,
+            ):
+                tx.execute(
+                    text(sql),
+                    {
+                        "tenant": actors.tenant,
+                        "term": partial.snapshot.semester_id,
+                        "job": UUID(identifier),
+                        "revision": UUID(complete_revision),
+                    },
+                )
+            assert getattr(violation.value.orig, "sqlstate", None) == "23514"
+        execute(queue, partial, Event())
+        finished = actors.owner.get(job_url).json()
+        assert finished["result"]["outcome"] == "OPTIMAL", finished["result"]
+        assert finished["mode"] == "partial"
+        assert finished["revision_id"] is None and not finished["alternatives"]
+        plan = finished["result"]["partial_plan"]
+        assert plan["mode"] == "partial" and plan["remaining_minutes"] == 0
+        assert plan["placements"] and not plan["unplaced"]
+        assert actors.owner.get(base + "/revisions/" + identifier).status_code == 404
+        assert actors.owner.post(job_url + "/diagnosis").status_code == 409
+
+        forged_request = actors.owner.post(
+            partial_route,
+            json=payload,
+            headers={"Idempotency-Key": "invalid-placement"},
+        )
+        assert forged_request.status_code == 202
+        forged = queue.claim(actors.tenant, uuid4())
+        assert forged is not None
+        result = solve(forged.snapshot, forged.configuration)
+        assert result.placements
+        result.placements[0].space_id = uuid4()
+        assert queue.finish(forged, result)
+        failed_job = actors.owner.get(forged_request.headers["Location"]).json()
+        assert failed_job["result"]["outcome"] == "INVALID_INPUT"
+        assert failed_job["result"]["partial_plan"] is None
+        assert failed_job["revision_id"] is None
+    finally:
+        runtime.close()

@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import Admin from "./admin";
 import DiagnosisPage from "./diagnosis";
+import PartialPlanning from "./partial-planning";
 import "./style.css";
 
 const root = document.getElementById("root");
@@ -12,6 +13,7 @@ if (!root) throw new Error("Missing application root");
 const pages: Record<string, React.ReactNode> = {
   "/admin": <Admin />,
   "/scheduling/diagnosis": <DiagnosisPage />,
+  "/scheduling/partial-planning": <PartialPlanning />,
 };
 
 createRoot(root).render(

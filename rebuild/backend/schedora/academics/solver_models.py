@@ -52,6 +52,12 @@ class SchedulingJob(Base):
             "(state = 'finished') = (completed_at IS NOT NULL AND result IS NOT NULL)",
             name="terminal",
         ),
+        CheckConstraint(
+            "CASE WHEN COALESCE(configuration->'partial' = 'true'::jsonb, false) "
+            "THEN revision_id IS NULL "
+            "ELSE COALESCE(result->'partial_plan', 'null'::jsonb) = 'null'::jsonb END",
+            name="partial_isolation",
+        ),
         Index("ix_scheduling_jobs_ready", "tenant_id", "state", "created_at"),
     )
 

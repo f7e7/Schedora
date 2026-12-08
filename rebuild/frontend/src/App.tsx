@@ -46,6 +46,9 @@ export default function App() {
         <p>
           <a href="/scheduling/diagnosis">تشخیص ناممکن‌بودن برنامه</a>
         </p>
+        <p>
+          <a href="/scheduling/partial-planning">برنامه‌ریزی جزئی</a>
+        </p>
       </header>
       <section aria-labelledby="status-heading">
         <h2 id="status-heading">وضعیت سامانه</h2>

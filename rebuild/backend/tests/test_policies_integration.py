@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta, tzinfo
+from ipaddress import IPv6Address
 from uuid import UUID, uuid4
 
 import pytest
@@ -55,9 +56,11 @@ def actors(environment: tuple[Database, Settings]) -> Iterator[Actors]:
     database, settings = environment
     mailbox = Mailbox()
     tenant = seed_academics(database, "demo-policies-" + uuid4().hex[:12])
+    # Isolate test networks while allowing the real rate limiter to run.
+    source_ip = str(IPv6Address(int(IPv6Address("2001:db8::")) | (uuid4().int >> 32)))
     with ExitStack() as stack:
         platform, owner, reviewer, manager = [
-            stack.enter_context(client(settings, mailbox)) for _ in range(4)
+            stack.enter_context(client(settings, mailbox, source_ip=source_ip)) for _ in range(4)
         ]
         email = address()
         create_platform_admin(database, email, PASSWORD)

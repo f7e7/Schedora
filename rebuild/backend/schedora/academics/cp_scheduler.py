@@ -4,6 +4,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from importlib.metadata import version
+from math import floor
 from time import monotonic
 from uuid import UUID
 
@@ -111,6 +112,9 @@ class SemesterModel:
         self.locks = {row.placement.occurrence_id: row for row in snapshot.locks}
         self.choices: list[Choice] = []
         self.empty: list[UUID] = []
+        self.covered_minutes: list[cp_model.LinearExpr] = []
+        self.empty_domain_constraints: dict[UUID, tuple[str, ...]] = {}
+        self.rejections: set[str] = set()
         self.rooms: dict[UUID, list[cp_model.IntervalVar]] = defaultdict(list)
         self.pool_reservations: dict[UUID, list[cp_model.IntervalVar]] = defaultdict(list)
         self.demands: dict[UUID, list[int]] = defaultdict(list)
@@ -151,6 +155,7 @@ class SemesterModel:
             if lock is not None:
                 self.observe("lock", (lock.id, lock.revision_id, obligation.id))
             groups: dict[datetime, list[Choice]] = defaultdict(list)
+            self.rejections.clear()
             for point in sorted(
                 set(
                     candidate_starts(
@@ -172,12 +177,23 @@ class SemesterModel:
                     if visit is not None:
                         groups[point].append(visit)
             options = [choice.selected for group in groups.values() for choice in group]
-            if self.enabled("required_occurrence", obligation.id, component.id):
+            required = not self.config.partial or (
+                lock is not None and (lock.lock_room or lock.lock_time)
+            )
+            if required and self.enabled("required_occurrence", obligation.id, component.id):
                 self.model.add_exactly_one(options)
-            else:
+            elif not self.config.partial:
                 self.model.add_at_most_one(options)
+            if self.config.partial:
+                placed = self.model.new_bool_var("occurrence_placed")
+                self.model.add(sum(options) == placed)
+                self.covered_minutes.append(int(contact_seconds(obligation) / 60) * placed)
             if not options:
                 self.empty.append(obligation.id)
+                if self.config.partial:
+                    self.empty_domain_constraints[obligation.id] = tuple(
+                        sorted(self.rejections) if rooms else ("no_rooms_in_snapshot",)
+                    )
             events[obligation.id] = []
             for group in groups.values():
                 present = self.model.new_bool_var("time")
@@ -331,6 +347,9 @@ class SemesterModel:
                 or (lock.lock_time and end != lock.placement.ends_at)
             )
         ):
+            if self.config.partial:
+                reason = "calendar_window" if point >= obligation.starts_before else "lock"
+                self.rejections.add(reason)
             return None
         placement = Placement(
             occurrence_id=obligation.id, space_id=room.id, starts_at=point, ends_at=end
@@ -338,6 +357,8 @@ class SemesterModel:
         if not any(window.includes(placement) for window in obligation.windows) and self.enabled(
             "calendar_window", obligation.calendar_id, obligation.id
         ):
+            if self.config.partial:
+                self.rejections.add("calendar_window")
             return None
         visit = Visit(placement, obligation, component, policies, buffers)
         hard: list[Finding] = []
@@ -355,6 +376,10 @@ class SemesterModel:
             or not available(self.pools[req.id], reservation)
         ]
         if any(disallowed) or any(unavailable):
+            if self.config.partial:
+                self.rejections.update(item.code for item in hard)
+                if any(unavailable):
+                    self.rejections.add("resource_availability")
             return None
         flag = self.model.new_bool_var("placement")
         choice = Choice(visit, flag, bool(negotiated))
@@ -472,9 +497,12 @@ def solve(
         check()
         built = SemesterModel(snapshot, configuration, check)
         built.build()
+        if configuration.partial:
+            built.model.maximize(sum(built.covered_minutes))
         evidence.model_digest = hashlib.sha256(str(built.model.proto).encode()).hexdigest()
         evidence.candidate_count = len(built.choices)
         evidence.empty_obligations = built.empty
+        evidence.empty_domain_constraints = built.empty_domain_constraints
         check()
         if configuration.optimization is not None:
             from schedora.academics.lexicographic import optimize
@@ -508,7 +536,11 @@ def solve(
         ]
         validation = validate(snapshot, Candidate(placements=placements))
         evidence.validation = validation
-        if validation.valid and validation.complete and validation.within_negotiable_budget:
+        if (
+            validation.valid
+            and (configuration.partial or validation.complete)
+            and validation.within_negotiable_budget
+        ):
             evidence.placements = placements
             evidence.proof = "witness"
             evidence.outcome = (
@@ -519,6 +551,16 @@ def solve(
             evidence.termination_reason = (
                 "wall_time_limit" if evidence.outcome == Outcome.TIME_LIMIT else "validated_witness"
             )
+            if configuration.partial:
+                covered = sum(int(contact_seconds(p) / 60) for p in placements)
+                evidence.objective_values["placed_minutes"] = covered
+                evidence.objective_bounds["placed_minutes"] = (
+                    covered if status == cp_model.OPTIMAL else floor(solver.best_objective_bound)
+                )
+                if status == cp_model.OPTIMAL:
+                    evidence.outcome = Outcome.OPTIMAL
+                    evidence.proof = "optimal_objective"
+                    evidence.termination_reason = "partial_minutes_optimal"
         else:
             evidence.outcome, evidence.termination_reason = (
                 Outcome.INVALID_INPUT,

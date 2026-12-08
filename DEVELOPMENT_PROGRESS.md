@@ -1,5 +1,13 @@
 # Schedora development progress
 
+## Rebuild Phase 14 — Explicit partial planning
+
+- **Status and scope** — G40 implemented with a separate opt-in submission, durable scoped execution, independent validation and an exact ledger of placed and omitted contact minutes by component and course. The Persian RTL workspace displays the ledger and its evidence.
+- **Modules** — CP-SAT solver, job service and API, migration `20261208_12`, partial results workspace and regression tests. PostgreSQL rejects changes to job mode and any attempt to attach a partial job to a schedule revision or alternative.
+- **Verification** — 94 Pytest cases including 37 PostgreSQL integrations, 5 Vitest cases, and 12 Playwright cases on desktop and mobile passed. Ruff, mypy, ESLint, Prettier, TypeScript, Vite, Compose readiness and Alembic head and schema checks passed. The full serial run passed after an earlier concurrent test run hit a PostgreSQL test database cleanup timeout.
+- **Acceptance and limits** — The synthetic competing-session fixture placed 120 minutes and retained 60 minutes as outstanding. Optimization proves the maximum placed minutes within the frozen finite grid when CP-SAT returns OPTIMAL. The complete-mode workflow does not use this objective. Phases 18 and 19 own the eventual selection, composite, presidential and publication transitions and their endpoint-level tests. The database and service reference boundary was tested here.
+- **Git** — Find the commit with `git log -1 --format=%H --grep="^feat(phase-14): implement explicit partial planning$"`. Verify that hash against `git ls-remote origin refs/heads/codex/schedora-rebuild`.
+
 ## Rebuild Phase 13 — Evidence-based infeasibility diagnosis
 
 - **Status and scope** — Completed G39 and the diagnostic portion of G38. The scoped endpoint checks the finished attempt and replays its exact CP-SAT model. Controlled probes provide classified constraint and source evidence. The Persian RTL view displays the proof and the investigation context.
