@@ -64,3 +64,7 @@ The active design lives in [rebuild technical design](docs/rebuild/technical-des
 ## Greenfield Phase 10
 
 The [semester capture service](docs/rebuild/semester-validation.md) freezes PostgreSQL inputs and approved policy selection into a canonical, digest-addressed snapshot. Candidate revisions store the independent validator's result for that exact snapshot. The validator uses frozen UTC windows and explicit placements as inputs. Solver jobs and publication remain separate consumers of this evidence.
+
+## Greenfield Phase 11
+
+The [CP-SAT service and PostgreSQL worker](docs/rebuild/cp-sat-jobs.md) consume frozen snapshots. Database leases, unique attempt tokens and terminal evidence separate transport failure from mathematical result. Approved hard rules constrain the solver domain. The independent validator gates saved incumbents.

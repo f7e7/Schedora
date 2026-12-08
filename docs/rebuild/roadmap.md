@@ -11,9 +11,9 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 | 08 | [Institutional policy lifecycle and precedence](institutional-policies.md). G28 is implemented with synthetic conflict-budget fixtures. The institution still owns the [pending choices](institutional-decision-register.md). | — |
 | 09 | [Dated rule evaluation](academic-rule-evaluation.md), hierarchy and curriculum pin regression, scoped curriculum relationships, plus group counts and reconciliation. G02–G06 and G29 are verified. | — |
 | 10 | [Immutable semester input and independent validator](semester-validation.md). G08, G09, G11–G13, G23–G25, G27 and G30 are implemented. Global pool validation and frozen evidence prepare G26 and G36 integrations. | — |
-| 11 | Deliver CP-SAT with durable jobs, approved patterns, scope checks, hard/negotiable separation and outcome evidence. Preserve failed, cancelled and time-limited outcomes. | G31, G32, G33, G37 |
+| 11 | [CP-SAT feasibility and PostgreSQL jobs](cp-sat-jobs.md). G31–G33, G37 and G38 are implemented with witness, finite infeasibility and unproved outcomes. G46 has native and independent evidence. | — |
 | 12 | Use the exact nine priorities. Generate complete distinct alternatives, then calculate and persist separate Match Score evidence. | G34, G35, G45 |
-| 13 | Verify diagnosed conflicts against the exact run. Distinguish proof from hypotheses and resource limits. | G38, G39 |
+| 13 | Verify diagnosed conflicts against the exact run. Distinguish proof from hypotheses and resource limits. | G39 |
 | 14 | Deliver opt-in hard-valid partial planning with explicit outstanding occurrences and minutes; exclude it from approval. | G40 |
 | 15 | Verify individual and combined changes, gate minimum claims on proof and implement non-mutating merge recommendations with explicit department decisions and transactional application. | G14, G15, G41, G42 |
 | 16 | Implement scoped manual editing, locks, revision checks and independent revalidation. | G43 |
@@ -31,4 +31,4 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 
 Use synthetic fixtures to prove edge cases and objective priority. Use PostgreSQL integration tests for permission boundaries, transactional behavior and historical evidence, and Playwright for real authorized Persian journeys. Keep mocked UI tests for deterministic error states and use live-backed checks for acceptance. Record observed outcomes and unresolved decisions in development progress.
 
-**Next phase** · Phase 11, CP-SAT and durable jobs.
+**Next phase** · Phase 12, Lexicographic objectives, alternatives and Match Score.

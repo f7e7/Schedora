@@ -103,3 +103,7 @@ Migration `20261208_08` adds `program_group_counts` with forced tenant RLS, a no
 ## Greenfield Phase 10
 
 Migration `20261208_09` adds instructor and facility windows, space and component capabilities, semester snapshots, schedule revisions and schedule locks. The seven tables use tenant RLS. Snapshots and revisions reject updates, deletes and truncation. Snapshot digests are unique within a university and semester. Locks bind a term occurrence to a revision of the same term and university. Downgrade guards against discarding populated tables.
+
+## Greenfield Phase 11
+
+Migration `20261208_10` adds tenant-isolated scheduling jobs, attempts and events. Jobs reference the exact snapshot and resulting schedule revision through tenant-and-term foreign keys. Attempt numbers and event order are unique per job. Database triggers prevent updates to completed jobs and attempts and protect append-only transitions. The internal dispatch directory function returns only tenant UUIDs. Downgrade rejects populated job evidence.

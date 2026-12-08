@@ -1,5 +1,14 @@
 # Schedora development progress
 
+## Rebuild Phase 11 — CP-SAT scheduling engine and durable jobs
+
+- **Status** — G31–G33, G37 and G38 implemented and tested. G46 has native solver and independent revision evidence.
+- **Completed work** — Compile frozen recurrence dates, exact contact obligations, room and pool reservations, people and group non-overlap, approved workload, travel, setup and locks into a finite CP-SAT feasibility model. Approved negotiable predicates use distinct-course Boolean indicators. Persist jobs with actor-scoped idempotency, job and attempt history, lease expiry recovery, cancellation and fencing. Persist incumbents only after independent validation.
+- **Modified modules** — Added the CP-SAT compiler, scheduling job service, worker, API and migration `20261208_10`. Updated the [solver and queue contract](docs/rebuild/cp-sat-jobs.md), permissions, deployment, architecture, CI and requirement evidence.
+- **Verification** — 76 Pytest cases including 34 PostgreSQL integration cases. Enumerated tests confirmed feasible witnesses and finite-model infeasibility, hard separation, the five-course ceiling, repeated course counting, setup and travel. PostgreSQL verified a real worker process over the full semester, concurrent claims, elapsed leases and fencing, crash, timeout, cancellation, completed evidence, independent validation and actor isolation. Five Vitest and eight Playwright cases passed along with backend and frontend quality gates, Compose startup, native solver smoke, API health and Alembic drift checks.
+- **Acceptance and limits** — Proof covers the configured finite time grid, approved frozen recurrence dates, snapshot and model digest. Evaluation has no scheduling objective in this phase. A native feasibility-model `OPTIMAL` is exposed without a product optimality claim. University-specific values remain subject to approval. Phase 12 adds lexicographic objectives, alternatives and Match Score.
+- **Commit and push verification** — Locate this commit with `git log -1 --format=%H --fixed-strings --grep="feat(phase-11): implement CP-SAT scheduling engine" -- DEVELOPMENT_PROGRESS.md`. Fetch and verify the resulting commit against `origin/codex/schedora-rebuild`.
+
 ## Rebuild Phase 10 — Full-semester snapshot and independent schedule validator
 
 - **Status** — G08, G09, G11–G13, G23–G25, G27 and G30 implemented and tested. G26 now has global resource-pool evidence. G36 now has an independent validator and immutable revision evidence.

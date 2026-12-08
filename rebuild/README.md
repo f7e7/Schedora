@@ -42,6 +42,8 @@ The supported versioned workbook catalogs show template downloads and per-row pr
 
 Select a campus academic calendar in `/admin` to preview and record dated sessions. [Calendar setup and recurrence](../docs/rebuild/academic-calendar.md)
 
+The `solver-worker` service runs separately from the API and claims leased scheduling jobs from PostgreSQL. Submit a complete semester snapshot through the scheduling API and inspect the job for its outcome and evidence. [Scheduling operations](../docs/rebuild/cp-sat-jobs.md)
+
 ## Academic schema verification
 
 With the isolated stack running, these commands verify migration drift, run integration checks in a disposable PostgreSQL database, and optionally load a synthetic university. Use development credentials with permission to create a test database and temporary role for the integration suite.

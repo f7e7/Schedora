@@ -20,6 +20,7 @@ from schedora.academics.schedule_contract import (
 )
 from schedora.academics.schedule_validator import validate
 from schedora.academics.snapshot_capture import Capture
+from schedora.academics.solver_models import SchedulingJob
 from schedora.academics.teaching import Offering, Section, SessionComponent, TeachingAssignment
 from schedora.academics.validation import InputError
 from schedora.identity.access import UNIVERSITY_SCOPE, Access
@@ -141,7 +142,28 @@ class ScheduleService:
         self.access._mode(tenant)
         with self.access.db.tenant_transaction(tenant) as session:
             self._authorize(session, principal, tenant, Permission.SCHEDULE_READ)
-            return self._revision_view(self._revision(session, tenant, term, key))
+            revision = self._revision(session, tenant, term, key)
+            self._authorize_job_revision(session, principal, tenant, revision, Permission.AUDIT)
+            return self._revision_view(revision)
+
+    def _authorize_job_revision(
+        self,
+        session: Session,
+        principal: Principal,
+        tenant: UUID,
+        revision: m.ScheduleRevision,
+        oversight: Permission,
+    ) -> None:
+        linked_job = session.scalar(
+            select(SchedulingJob.id)
+            .where(
+                SchedulingJob.tenant_id == tenant,
+                SchedulingJob.revision_id == revision.id,
+            )
+            .limit(1)
+        )
+        if linked_job is not None and revision.actor_id != principal.account_id:
+            self._authorize(session, principal, tenant, oversight)
 
     def lock(
         self, principal: Principal, tenant: UUID, term: UUID, body: LockCommand
@@ -151,6 +173,7 @@ class ScheduleService:
             self.access._with_university_lock(session, tenant)
             self._authorize(session, principal, tenant, Permission.SCHEDULE_WRITE)
             revision = self._revision(session, tenant, term, body.revision_id)
+            self._authorize_job_revision(session, principal, tenant, revision, Permission.MEMBERS)
             if not all(
                 revision.validation.get(k) is True
                 for k in ("valid", "complete", "within_negotiable_budget")

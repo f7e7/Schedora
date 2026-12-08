@@ -55,6 +55,22 @@ services:
       interval: 3s
       timeout: 4s
       retries: 20
+  solver-worker:
+    <<: *backend
+    environment:
+      SCHEDORA_ENVIRONMENT: ${SCHEDORA_ENVIRONMENT:-development}
+      SCHEDORA_LOG_LEVEL: ${SCHEDORA_LOG_LEVEL:-INFO}
+      SCHEDORA_DATABASE_URL: postgresql+psycopg://schedora_runtime:${SCHEDORA_RUNTIME_PASSWORD:?Set SCHEDORA_RUNTIME_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      SCHEDORA_AUTH_ORIGIN: ${SCHEDORA_AUTH_ORIGIN:-http://127.0.0.1:5174}
+      SCHEDORA_DEPLOYMENT_MODE: ${SCHEDORA_DEPLOYMENT_MODE:-saas}
+      SCHEDORA_UNIVERSITY_ID: ${SCHEDORA_UNIVERSITY_ID:-}
+    command: ["python", "-m", "schedora.solver_worker"]
+    cpus: 1.0
+    mem_limit: 768m
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
   frontend:
     build: ./frontend
     environment:

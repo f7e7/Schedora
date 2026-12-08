@@ -75,3 +75,7 @@ Only a department manager with the program's owning-department grant can write a
 ## Greenfield Phase 10
 
 The instructor role manages its own availability through the authenticated membership. The scheduling evidence read permission applies to university administrators, scheduling operators and auditors. Only explicitly university-wide grants can read full snapshots and revisions. Scoped grants can read only availability projections for authorized assignments. University-wide administrators or operators may capture, validate and create evidence-backed locks. Facilities configuration uses the existing university-administrator catalog permission. See [semester evidence](docs/rebuild/semester-validation.md).
+
+## Greenfield Phase 11
+
+University-wide scheduling writers submit jobs and control their own jobs. University administrators can oversee jobs in their university. University-wide auditors can inspect without cancelling. The same read boundary applies to job-linked schedule revisions. Tenant-scoped workers recheck the requesting actor's grant before claim, heartbeat and terminal evidence. See [solver job permissions](docs/rebuild/cp-sat-jobs.md#worker-and-permissions).

@@ -48,3 +48,5 @@ Phase 08 adds the [institutional policy contract](docs/rebuild/institutional-pol
 Phase 09 adds [program group counts and dated rule evidence](docs/rebuild/academic-rule-evaluation.md#api). Group reconciliation uses shared academic commands and an expected count revision. Rule evidence returns replayable typed inputs and Persian findings. It derives scope from the stored program.
 
 Phase 10 adds [semester input capture, availability and schedule evidence](docs/rebuild/semester-validation.md#authorized-api). The validation result separates hard validity, coverage and approved negotiable conflict budgets. A successful request can record a revision with a negative validation result.
+
+Phase 11 adds [leased scheduling jobs](docs/rebuild/cp-sat-jobs.md#api) with actor-scoped idempotency, progress and cancellation. The terminal state retains separate native result, product outcome, proof scope and linked independently validated revision.
