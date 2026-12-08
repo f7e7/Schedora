@@ -13,6 +13,7 @@ class Role(StrEnum):
     PROFESSOR = "professor"
     STUDENT = "student"
     AUDITOR = "auditor"
+    PRESIDENT = "president"
 
 
 class Permission(StrEnum):
@@ -29,6 +30,8 @@ class Permission(StrEnum):
     POLICY_APPROVE = "policies.approve"
     SCHEDULE_READ = "schedule.evidence.read"
     SCHEDULE_WRITE = "schedule.evidence.write"
+    PRESIDENT_REVIEW = "governance.president.review"
+    DEPARTMENT_SELECT = "governance.department.select"
 
 
 READ = frozenset({Permission.CATALOG})
@@ -49,12 +52,13 @@ PERMISSIONS = {
     },
     Role.EDUCATION_MANAGER: OPERATIONS | POLICY_DRAFT,
     Role.FACULTY_MANAGER: READ | POLICY_DRAFT,
-    Role.DEPARTMENT_MANAGER: READ | POLICY_DRAFT,
+    Role.DEPARTMENT_MANAGER: READ | POLICY_DRAFT | {Permission.DEPARTMENT_SELECT},
     Role.SCHEDULING_OPERATOR: OPERATIONS
     | POLICY_READ
     | {Permission.SCHEDULE_READ, Permission.SCHEDULE_WRITE},
     Role.PROFESSOR: frozenset({Permission.PERSONAL}),
     Role.STUDENT: frozenset({Permission.PERSONAL}),
+    Role.PRESIDENT: frozenset({Permission.PRESIDENT_REVIEW}),
     Role.AUDITOR: READ | POLICY_READ | {Permission.AUDIT, Permission.SCHEDULE_READ},
 }
 

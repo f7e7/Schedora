@@ -20,7 +20,7 @@ Access is denied unless an active membership and grant cover the operation and t
 | Student | University and linked student | Read their own linked student record. |
 | Read-only auditor | University or assigned campus, faculty or department | Read courses within matching scope. Identity audit requires a university-wide grant. |
 
-The shared authorization policy defines export permission for a university administrator and job/file permissions for university administrators, education managers and scheduling operators within their grant scope. There are no export, job or file routes in this phase. Future callers must resolve the resource and scope server-side and use the shared policy. Tests exercise denial for every reserved permission. President approval and publication remain governed by the [rebuild workflow design](docs/rebuild/scheduling-and-workflow.md).
+The shared authorization policy defines export permission for a university administrator and job/file permissions for university administrators, education managers and scheduling operators within their grant scope. There are no export, job or file routes in this phase. Future callers must resolve the resource and scope server-side and use the shared policy. Tests exercise denial for every reserved permission. President approval and the planned publication workflow follow the [rebuild workflow design](docs/rebuild/scheduling-and-workflow.md).
 
 ## Legacy permissions reference
 
@@ -62,7 +62,7 @@ The [current policy enum](rebuild/backend/schedora/identity/policy.py) defines n
 | Publication and amendment | Separate publisher grant. Exact approval, completeness and current independent validation required. Reapproval for changed revisions. | 19 |
 | Reports, dashboards and integration | Authorize each projection and export independently. Education managers and faculty managers see their effective academic scope. Students and instructors see self. Auditors cannot mutate. Integration authority uses explicit scoped credentials. | 20, 25 |
 
-President and publisher are planned grants. Existing job/file permission constants do not imply implemented routes. Verify distinct approval and publication privileges, withholding counts for other scopes, denial after grant revocation and no self-identity substitution.
+President is an explicit university-wide grant. Publisher remains a planned grant. Existing job/file permission constants do not imply implemented routes. Verify distinct approval and publication privileges, withholding counts for other scopes, denial after grant revocation and no self-identity substitution.
 
 ## Greenfield Phase 08 policy permissions
 
@@ -87,3 +87,5 @@ The [solver diagnosis view and endpoint](docs/rebuild/infeasibility-diagnosis.md
 [Manual draft editing](docs/rebuild/draft-editing.md) uses university-scoped schedule write. Lock changes require the same grant and the lock owner or university management authority.
 
 [Scenario creation and repair](docs/rebuild/scenarios.md) require university scheduling write and base-revision access. Only the creator or granted oversight can read evidence. University administrators can clean up expired scenarios.
+
+[Department selection and presidential review](docs/rebuild/governance.md) require the respective explicit grants. The President can see submitted university proposals; general university scheduling writes carry no presidential decision permission.

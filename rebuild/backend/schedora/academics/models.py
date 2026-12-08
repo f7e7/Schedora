@@ -3,6 +3,7 @@
 from schedora.academics import (
     calendar,
     catalog,
+    governance_models,
     recommendation_models,
     scenario_models,
     schedule_models,
@@ -14,6 +15,7 @@ from schedora.database import Base
 __all__ = [
     "calendar",
     "catalog",
+    "governance_models",
     "recommendation_models",
     "scenario_models",
     "schedule_models",

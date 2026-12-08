@@ -83,6 +83,8 @@ def provision_runtime(database: Database, settings: Settings) -> None:
             "GRANT UPDATE ON schedule_locks TO {}",
             "GRANT SELECT, INSERT ON draft_revision_events, schedule_lock_events TO {}",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON schedule_scenarios TO {}",
+            "GRANT SELECT, INSERT ON governance_rounds, department_selections, "
+            "university_composites, presidential_submissions, presidential_decisions TO {}",
             "GRANT SELECT, INSERT, UPDATE ON scheduling_jobs, scheduling_attempts TO {}",
             "GRANT SELECT, INSERT ON scheduling_events TO {}",
             "GRANT SELECT, INSERT ON scheduling_alternatives TO {}",

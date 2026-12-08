@@ -1,5 +1,13 @@
 # Schedora development progress
 
+## Rebuild Phase 18 — Department selections, global assembly and presidential review
+
+- **Status and scope** — G26 and G46–G49 implemented. G50 now has append-only governance evidence. Department managers compare and select complete alternatives within their own department; global assembly revalidates the composite independently; a university-wide President grant decides one exact submitted revision.
+- **Modules** — Scoped governance contracts and API, stable ownership projection, composite and coverage checks, member grant, migration `20261208_16`, and Persian RTL governance workspace.
+- **Verification** — 111 pytest cases including 42 PostgreSQL integrations passed. The three targeted governance tests also passed on the final backend. Five Vitest and 18 Playwright cases passed, including the mocked-API governance workflow on desktop and mobile. Ruff, mypy, ESLint, Prettier, TypeScript, Vite build, Compose readiness, and Alembic head and schema checks passed.
+- **Acceptance and limits** — The shared-pool fixture exceeded capacity one with two simultaneous reservations in distinct rooms and blocked submission. Separate tests exercised instructor, student, group and room collisions and missing or duplicate coverage. All options in a governance round share the exact optimizer job and frozen snapshot. Composite submissions pin the latest scoped selections; decisions cannot be overwritten. Phase 19 owns publication and publication audit.
+- **Git** — Find the commit with `git log -1 --format=%H --grep="^feat(phase-18): implement global assembly and presidential review$"`. Compare that hash with `git ls-remote origin refs/heads/codex/schedora-rebuild`.
+
 ## Rebuild Phase 17 — What-if scenarios and incremental schedule repair
 
 - **Status and scope** — G44 implemented. Scoped scenario records retain independent proposed inputs, frozen base and prepared references, canonical digest, repair and validation evidence, and comparison. The Persian RTL workspace creates, loads, evaluates and compares scenarios.

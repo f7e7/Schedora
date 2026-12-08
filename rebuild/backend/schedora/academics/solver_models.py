@@ -14,6 +14,7 @@ class SchedulingAlternative(Base):
     __tablename__ = "scheduling_alternatives"
     __table_args__ = (
         tenant_key("job_id", "rank"),
+        tenant_key("semester_id", "job_id", "id", "revision_id"),
         tenant_link("scheduling_jobs", "semester_id", "job_id", target=("semester_id", "id")),
         tenant_link(
             "schedule_revisions", "semester_id", "revision_id", target=("semester_id", "id")

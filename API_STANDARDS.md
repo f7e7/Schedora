@@ -62,3 +62,5 @@ The [solver diagnosis contract](docs/rebuild/infeasibility-diagnosis.md) uses th
 [Draft editing and locks](docs/rebuild/draft-editing.md) use the immutable source revision and expected snapshot digest. Save repeats the preview's independent checks inside the write transaction.
 
 [Scenario and repair commands](docs/rebuild/scenarios.md) use the immutable base revision and explicit hypothetical changes with scoped retention.
+
+[Schedule governance](docs/rebuild/governance.md) uses exact alternative and composite revision references and optimistic department selection versions.

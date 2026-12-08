@@ -55,6 +55,9 @@ export default function App() {
         <p>
           <a href="/scheduling/scenarios">سناریو و ترمیم برنامه</a>
         </p>
+        <p>
+          <a href="/scheduling/governance">انتخاب و بررسی برنامهٔ دانشگاه</a>
+        </p>
       </header>
       <section aria-labelledby="status-heading">
         <h2 id="status-heading">وضعیت سامانه</h2>
