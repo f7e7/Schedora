@@ -16,6 +16,8 @@ The legacy baseline is `c592c1b` on `origin/main`. Its Phase 04 work includes te
 
 ## Institutional decisions
 
+The [decision register](institutional-decision-register.md) tracks pending institutional inputs and consequences. The [Phase 08 policy service](institutional-policies.md) records independent approval and resolves explicit scoped precedence.
+
 | Decision owner to confirm | Input needed | Behavior while unresolved |
 | --- | --- | --- |
 | Registrar and calendar owner | Term dates, time zone, instructional weeks, holidays, makeups, display calendar and contact-minute conversion | Block snapshot capture for affected terms with missing required policy. Use synthetic calendars in development. |

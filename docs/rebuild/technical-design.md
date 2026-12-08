@@ -31,9 +31,11 @@ Store dated occurrences with UTC start and end and the source local date and IAN
 
 ## HTTP contract
 
-### Shipped paths through Phase 07
+### Shipped paths through Phase 08
 
 The implementation exposes [identity](../../rebuild/backend/schedora/api/identity.py), [academic admin](academic-data-management.md#api-contract), [Excel](excel-interchange.md#api) and [recurrence](academic-calendar.md#api) routes. Catalog listing uses bounded offset/limit. Catalog stale writes return `409`. Personal identity reads currently resolve academic profiles. The table below describes the planned schedule contracts and earlier design names. Keep shipped paths and response shapes for existing callers.
+
+The [institutional policy API](institutional-policies.md#api-and-evidence) exposes immutable revisions, lifecycle decisions, effective dated resolution and traceable explicit precedence. Snapshot capture can pin the immutable policy and activation references in the same tenant transaction.
 
 ### Phase 08A planned contract details
 
@@ -41,7 +43,7 @@ Paths are relative to the university scope. All state changes require current ef
 
 | Phase | Operation and payload | Observable outcome |
 | --- | --- | --- |
-| 08–09 | Policy draft, approve and activate by explicit effective scope and revision. Update program group count with term, program and expected revision. | Effective policy trace or blocking precedence diagnostics. Scope and revision conflicts fail with no writes. |
+| 09 | Evaluate applicable approved rules. Update program group count with term, program and expected revision. | Versioned derived facts and policy trace. Scope and revision conflicts fail with no writes. |
 | 10 | Availability/resource windows use local bounds and zone or explicit instants. Capture inputs and validate a revision with its snapshot ID. | Pinned digest, coverage, validity, conflict evidence or missing input diagnostics. |
 | 11–15 | Request run, partial result, diagnosis or corrective evaluation with snapshot and declared parameters. | Job status and reason, bounds, omissions, provenance or independently checked change witness. |
 | 16–17 | Edit revision, lock occurrence fields or repair an isolated scenario with baseline revision. | Candidate validation and diff. Stale or locked changes rejected. |

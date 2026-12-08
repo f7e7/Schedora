@@ -24,20 +24,27 @@ class Permission(StrEnum):
     JOB_READ = "jobs.read"
     FILE_READ = "files.read"
     FILE_WRITE = "files.write"
+    POLICY_READ = "policies.read"
+    POLICY_DRAFT = "policies.draft"
+    POLICY_APPROVE = "policies.approve"
 
 
 READ = frozenset({Permission.CATALOG})
 OPERATIONS = READ | {Permission.JOB_READ, Permission.FILE_READ, Permission.FILE_WRITE}
+POLICY_READ = {Permission.POLICY_READ}
+POLICY_DRAFT = POLICY_READ | {Permission.POLICY_DRAFT}
 PERMISSIONS = {
     Role.PLATFORM_ADMIN: frozenset(),
-    Role.UNIVERSITY_ADMIN: OPERATIONS | {Permission.MEMBERS, Permission.AUDIT, Permission.EXPORT},
-    Role.EDUCATION_MANAGER: OPERATIONS,
-    Role.FACULTY_MANAGER: READ,
-    Role.DEPARTMENT_MANAGER: READ,
-    Role.SCHEDULING_OPERATOR: OPERATIONS,
+    Role.UNIVERSITY_ADMIN: OPERATIONS
+    | POLICY_DRAFT
+    | {Permission.MEMBERS, Permission.AUDIT, Permission.EXPORT, Permission.POLICY_APPROVE},
+    Role.EDUCATION_MANAGER: OPERATIONS | POLICY_DRAFT,
+    Role.FACULTY_MANAGER: READ | POLICY_DRAFT,
+    Role.DEPARTMENT_MANAGER: READ | POLICY_DRAFT,
+    Role.SCHEDULING_OPERATOR: OPERATIONS | POLICY_READ,
     Role.PROFESSOR: frozenset({Permission.PERSONAL}),
     Role.STUDENT: frozenset({Permission.PERSONAL}),
-    Role.AUDITOR: READ | {Permission.AUDIT},
+    Role.AUDITOR: READ | POLICY_READ | {Permission.AUDIT},
 }
 
 

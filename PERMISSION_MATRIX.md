@@ -63,3 +63,7 @@ The [current policy enum](rebuild/backend/schedora/identity/policy.py) defines n
 | Reports, dashboards and integration | Authorize each projection and export independently. Education managers and faculty managers see their effective academic scope. Students and instructors see self. Auditors cannot mutate. Integration authority uses explicit scoped credentials. | 20, 25 |
 
 President and publisher are planned grants. Existing job/file permission constants do not imply implemented routes. Verify distinct approval and publication privileges, withholding counts for other scopes, denial after grant revocation and no self-identity substitution.
+
+## Greenfield Phase 08 policy permissions
+
+Use the existing grants with explicit policy permissions. University administrators and education managers can draft within their university. Faculty and department managers draft within their organizational scope. The recorded owner submits. Only the named university administrator with a live approval grant can approve, reject, activate or record expiry. That reviewer must differ from the owner. Scoped auditors and scheduling operators may read and resolve policies within their grants. Tenant administrators may inspect historical policy decisions. The policy service rechecks scope and authority under the university transaction lock before changes. See the [institutional workflow](docs/rebuild/institutional-policies.md).

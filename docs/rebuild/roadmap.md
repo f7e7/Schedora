@@ -8,7 +8,7 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 | --- | --- | --- |
 | 01–07 | Product/design, legacy audit, foundation, domain, identity, management, Excel and calendar. Use the [progress record](../../DEVELOPMENT_PROGRESS.md) for phase-specific evidence. | See existing greenfield evidence in the matrix. |
 | 08A | Requirements coverage audit, provenance and delivery reconciliation. | Documentation only. |
-| 08 | Version and approve scoped policy effective dates, precedence, negotiation eligibility and budget, workload and merge rules. Synthetic fixtures exercise two contrasting policies. Obtain the actual decisions from the institutional register. | G28 |
+| 08 | [Institutional policy lifecycle and precedence](institutional-policies.md). G28 is implemented with synthetic conflict-budget fixtures. The institution still owns the [pending choices](institutional-decision-register.md). | — |
 | 09 | Derive explainable versioned facts and warnings. Add targeted hierarchy, term and two-cohort curriculum regressions to existing services. Resolve relationship semantics and connect the authorized program group count to group records. | G02, G03, G04, G05, G06, G29 |
 | 10 | Capture immutable full-term input, add instructor/resource windows and enforce component contact obligations, qualifications, capacities and all collision classes in the independent validator. Verify all five existing component kinds in one round trip. | G08, G09, G11, G12, G13, G23, G24, G25, G27, G30 |
 | 11 | Deliver CP-SAT with durable jobs, approved patterns, scope checks, hard/negotiable separation and outcome evidence. Preserve failed, cancelled and time-limited outcomes. | G31, G32, G33, G37 |
@@ -31,4 +31,4 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 
 Use synthetic fixtures to prove edge cases and objective priority. Use PostgreSQL integration tests for permission boundaries, transactional behavior and historical evidence, and Playwright for real authorized Persian journeys. Keep mocked UI tests for deterministic error states and use live-backed checks for acceptance. Record observed outcomes and unresolved decisions in development progress.
 
-**Next phase** · Phase 08, Institutional policies.
+**Next phase** · Phase 09, Explainable rule evaluation.

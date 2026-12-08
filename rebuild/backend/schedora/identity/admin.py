@@ -75,6 +75,8 @@ def provision_runtime(database: Database, settings: Settings) -> None:
             "identity_memberships, identity_grants, identity_invitations TO {}",
             "GRANT SELECT, INSERT ON identity_audit TO {}",
             "GRANT SELECT, INSERT ON academic_changes TO {}",
+            "GRANT SELECT, INSERT ON institutional_policy_versions, "
+            "institutional_policy_decisions TO {}",
             "GRANT SELECT, INSERT, UPDATE ON academic_bulk_previews TO {}",
             "GRANT SELECT, INSERT, DELETE ON academic_workbook_reports TO {}",
             "GRANT INSERT, UPDATE ON teaching_occurrences TO {}",

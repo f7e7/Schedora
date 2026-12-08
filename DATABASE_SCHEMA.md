@@ -91,3 +91,7 @@ describes the account-discovery and worker-dispatch policies and the production 
 Extend the rebuild Alembic chain after `20261208_06`. Reuse existing canonical university, term, campus, program, component, resource and occurrence keys. Future policy revisions and snapshots include effective dates, versions and immutable provenance. Composite foreign keys carry university and term across placements, selections and publication evidence. Tenant-scoped RLS, runtime denial without tenant context and restrictive historical deletion apply to every new table.
 
 Persist score evidence against exact snapshot and schedule revision with raw and normalized components, weights, bounds, applicability, algorithm version, solver status and independent validation reference. A single active publication per university and semester is enforced transactionally alongside append-only decisions and delivery outbox entries. Reports and dashboards are authorized read projections over these records. The [matrix](docs/rebuild/requirements-traceability.md) identifies phase ownership and tests.
+
+## Greenfield Phase 08
+
+Migration `20261208_07` adds `institutional_policy_versions` and `institutional_policy_decisions`. They use tenant-aware foreign keys and forced RLS. Revisions store immutable scope, category, dates, source, priority and payload. The decision sequence and transition triggers prevent historical edits and activation without a recorded approval. Future snapshots reference the immutable version and its exact activation decision.

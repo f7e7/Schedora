@@ -42,3 +42,5 @@ Phase 07 adds [calendar occurrence preview, generation and active reads](docs/re
 ## Greenfield Phase 08A contract authority
 
 Existing catalog, bulk preview and confirm, workbook, identity and academic calendar paths are documented in the [technical design](docs/rebuild/technical-design.md). Extend those contracts through shared commands. Planned schedule routes pin revision, snapshot and validation evidence. Comparison and dashboard projections compute counts after grant filtering, and export service checks scope independently. Personal timetable identity comes from the authenticated membership. Future route paths remain planned until verified by OpenAPI and integration tests.
+
+Phase 08 adds the [institutional policy contract](docs/rebuild/institutional-policies.md#api-and-evidence). Lifecycle writes accept an expected decision sequence, and effective lookup returns selected immutable revision evidence or explicit unresolved status.

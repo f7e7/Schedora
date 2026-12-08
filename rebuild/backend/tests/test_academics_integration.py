@@ -95,7 +95,7 @@ def test_upgrade_metadata_and_reversible_empty_schema(
     migrated_database: tuple[Database, Config],
 ) -> None:
     database, config = migrated_database
-    assert database.migration_revision() == "20261208_06"
+    assert database.migration_revision() == "20261208_07"
     assert "teaching_occurrences" in inspect(database.engine).get_table_names()
     command.check(config)
 

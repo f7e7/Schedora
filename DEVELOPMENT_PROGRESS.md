@@ -1,5 +1,14 @@
 # Schedora development progress
 
+## Rebuild Phase 08 — Institutional policies and approval
+
+- **Status** — G28 implemented and tested through the authenticated policy API.
+- **Completed work** — Added scoped university, faculty, department, program and semester policy versions with effective date ranges. Added independent named review, rejection, activation, supersession, expiry, append-only decision history, explicit precedence and unresolved decisions. Resolution rejects tied overlapping policies and returns exact immutable version and activation references. Negotiable conflict budgets are validated as integers from zero through five.
+- **Modified modules** — Added policy contracts, service, SQLAlchemy models, API, role permissions, PostgreSQL integration tests and migration `20261208_07`. Updated the [workflow](docs/rebuild/institutional-policies.md), [decision register](docs/rebuild/institutional-decision-register.md), permissions, API design, schema, roadmap and traceability.
+- **Verification** — 55 Pytest cases including 27 PostgreSQL integration cases, five Vitest cases and eight desktop/mobile Playwright checks. Ruff lint and format, strict mypy, Prettier, ESLint, TypeScript, frontend build, schema drift and isolated Compose startup checks passed. The PostgreSQL cases cover live policy behavior and the browser cases cover existing workflows.
+- **Acceptance and limits** — The G28 lifecycle, scope, effective dates, precedence conflicts and immutable history are verified. Named independent reviewer authority uses the existing university administrator role. No institutional values were seeded. Domain rule evaluation and persistence of future scheduling snapshots remain separate phases. The workflow currently uses the API.
+- **Commit and push verification** — Locate this commit with `git log -1 --format=%H --fixed-strings --grep="feat(phase-08): implement institutional policies" -- DEVELOPMENT_PROGRESS.md`. Fetch and verify the resulting commit against `origin/codex/schedora-rebuild`.
+
 ## Rebuild Phase 08A — Product requirements coverage audit
 
 - **Status** — Documentation audit complete against the Rebuild Phase 07 baseline `8135fad`. Phase 08 implementation requires separate authorization.
