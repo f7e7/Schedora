@@ -1,5 +1,14 @@
 # Schedora development progress
 
+## Rebuild Phase 09 — Explainable academic rule evaluation
+
+- **Status** — G02, G03, G04, G05, G06 and G29 implemented and tested.
+- **Completed work** — Verified hierarchy integrity and term boundaries. Added explicit curriculum-scoped relationships and dated applicability to the original cohort pin. Added manager-only program counts, optimistic revisions and atomic group reconciliation with audit. Added typed, replayable rule inputs and Persian findings for curriculum, qualifications, academic scope, components, groups and applicable policies.
+- **Modified modules** — Updated academic catalogs and shared validation, academic APIs, policy conflict evidence, runtime grants and migration `20261208_08`. Added rule, integration and replay tests. Updated [rule evaluation](docs/rebuild/academic-rule-evaluation.md), domain, schema, API, permissions, roadmap and traceability documentation.
+- **Verification** — 59 Pytest cases including 30 PostgreSQL integration cases, five Vitest cases and eight desktop/mobile Playwright checks. Ruff lint and format, strict mypy, Prettier, ESLint, TypeScript, build, Compose startup and Alembic drift checks passed. Test evidence includes two cohort pins, contradictory prerequisite input, approved policy provenance, manager scoping, concurrent writes and reconciliation rollback.
+- **Acceptance and limits** — Existing catalog-only course relationships need explicit version mapping before they can become applicable to a cohort. Group counts require an explicit manager decision. Missing institutional policies remain unresolved. The dated workflow is available through the API. Full-semester snapshot persistence and the independent scheduling validator remain Phase 10.
+- **Commit and push verification** — Locate this commit with `git log -1 --format=%H --fixed-strings --grep="feat(phase-09): implement explainable rule evaluation" -- DEVELOPMENT_PROGRESS.md`. Fetch and verify the resulting commit against `origin/codex/schedora-rebuild`.
+
 ## Rebuild Phase 08 — Institutional policies and approval
 
 - **Status** — G28 implemented and tested through the authenticated policy API.

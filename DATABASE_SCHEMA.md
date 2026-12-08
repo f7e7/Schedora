@@ -95,3 +95,7 @@ Persist score evidence against exact snapshot and schedule revision with raw and
 ## Greenfield Phase 08
 
 Migration `20261208_07` adds `institutional_policy_versions` and `institutional_policy_decisions`. They use tenant-aware foreign keys and forced RLS. Revisions store immutable scope, category, dates, source, priority and payload. The decision sequence and transition triggers prevent historical edits and activation without a recorded approval. Future snapshots reference the immutable version and its exact activation decision.
+
+## Greenfield Phase 09
+
+Migration `20261208_08` adds `program_group_counts` with forced tenant RLS, a nonnegative intended count and a unique university/semester/program key. It extends `course_relationships` with a nullable curriculum version and a compound constraint linking a scoped relationship to its source curriculum course. Version-aware uniqueness also covers existing unversioned relationships. Downgrade refuses to discard populated Phase 09 records.

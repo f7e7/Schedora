@@ -67,3 +67,7 @@ President and publisher are planned grants. Existing job/file permission constan
 ## Greenfield Phase 08 policy permissions
 
 Use the existing grants with explicit policy permissions. University administrators and education managers can draft within their university. Faculty and department managers draft within their organizational scope. The recorded owner submits. Only the named university administrator with a live approval grant can approve, reject, activate or record expiry. That reviewer must differ from the owner. Scoped auditors and scheduling operators may read and resolve policies within their grants. Tenant administrators may inspect historical policy decisions. The policy service rechecks scope and authority under the university transaction lock before changes. See the [institutional workflow](docs/rebuild/institutional-policies.md).
+
+## Greenfield Phase 09
+
+Only a department manager with the program's owning-department grant can write a program group count or its reconciliation. Program count and rule evaluation reads require a catalog grant covering the program's derived faculty and department. Term and cohort IDs must resolve inside the university, and the cohort must belong to the requested program. See [academic rule evidence](docs/rebuild/academic-rule-evaluation.md).

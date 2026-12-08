@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from datetime import date
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -8,8 +9,10 @@ from starlette.concurrency import run_in_threadpool
 
 from schedora.academics.calendar_service import CalendarService
 from schedora.academics.excel import MAX_WORKBOOK_BYTES, workbook_commands
+from schedora.academics.group_counts import CountCommand, GroupCounts
 from schedora.academics.interchange import AcademicInterchange
 from schedora.academics.management import MAX_BATCH, AcademicManagement
+from schedora.academics.rule_service import AcademicRules
 from schedora.academics.validation import Command, InputError
 from schedora.academics.workbooks import EXCEL_TYPE
 from schedora.identity.auth import Principal
@@ -68,6 +71,38 @@ def academic_router(
     router = APIRouter(prefix="/universities/{university_id}/admin", tags=["academic management"])
     interchange = AcademicInterchange(management)
     calendars = CalendarService(management.access)
+    group_counts = GroupCounts(management)
+    rules = AcademicRules(management.access)
+
+    @router.get("/programs/{program_id}/semesters/{semester_id}/group-count")
+    def group_count(
+        university_id: UUID,
+        program_id: UUID,
+        semester_id: UUID,
+        principal: Annotated[Principal, Depends(current)],
+    ) -> dict[str, object]:
+        return group_counts.execute(principal, university_id, program_id, semester_id)
+
+    @router.put("/programs/{program_id}/semesters/{semester_id}/group-count")
+    def change_group_count(
+        university_id: UUID,
+        program_id: UUID,
+        semester_id: UUID,
+        body: CountCommand,
+        principal: Annotated[Principal, Depends(write)],
+    ) -> dict[str, object]:
+        return group_counts.execute(principal, university_id, program_id, semester_id, body)
+
+    @router.get("/programs/{program_id}/semesters/{semester_id}/rule-evaluation")
+    def evaluate_rules(
+        university_id: UUID,
+        program_id: UUID,
+        semester_id: UUID,
+        cohort_id: UUID,
+        on: date,
+        principal: Annotated[Principal, Depends(current)],
+    ) -> dict[str, object]:
+        return rules.inspect(principal, university_id, program_id, semester_id, cohort_id, on)
 
     @router.get("/calendars/{calendar_id}/occurrences/preview")
     def calendar_preview(

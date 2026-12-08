@@ -187,7 +187,20 @@ class CourseRelationship(TenantRecord):
         tenant_key("id"),
         tenant_link("courses", "course_id"),
         tenant_link("courses", "related_course_id"),
-        tenant_key("course_id", "related_course_id", "kind"),
+        tenant_link("curriculum_versions", "curriculum_version_id"),
+        tenant_link(
+            "curriculum_courses",
+            "curriculum_version_id",
+            "course_id",
+            target=("curriculum_version_id", "course_id"),
+        ),
+        tenant_key(
+            "course_id",
+            "related_course_id",
+            "kind",
+            "curriculum_version_id",
+            nulls_not_distinct=True,
+        ),
         Index("ix_course_relationships_related_course_id", "tenant_id", "related_course_id"),
         CheckConstraint(
             "kind IN ('prerequisite', 'corequisite', 'equivalency')",
@@ -199,6 +212,7 @@ class CourseRelationship(TenantRecord):
     course_id: Mapped[UUID]
     related_course_id: Mapped[UUID]
     kind: Mapped[str] = mapped_column(String(20))
+    curriculum_version_id: Mapped[UUID | None]
 
 
 class CurriculumCourse(TenantRecord):

@@ -1,3 +1,4 @@
+from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
@@ -76,6 +77,12 @@ def scope_of(row: PolicyVersion) -> PolicyScope:
         program_id=row.program_id,
         semester_id=row.semester_id,
     )
+
+
+class PolicyConflict(IdentityError):
+    def __init__(self, candidates: list[EffectiveVersion]) -> None:
+        super().__init__(409, "policy_precedence_conflict")
+        self.candidates = candidates
 
 
 def stored[Record: TenantRecord](
@@ -471,9 +478,14 @@ class InstitutionalPolicies:
                 continue
             if applicable.covers(selected):
                 matches.append(candidate)
-        ranks = {item.version.priority for item in matches}
-        if len(ranks) != len(matches):
-            raise IdentityError(409, "policy_precedence_conflict")
+        counts = Counter(item.version.priority for item in matches)
+        if any(count > 1 for count in counts.values()):
+            raise PolicyConflict(
+                sorted(
+                    (item for item in matches if counts[item.version.priority] > 1),
+                    key=lambda item: (-item.version.priority, item.version.id),
+                )
+            )
         ranked = sorted(matches, key=lambda item: item.version.priority, reverse=True)
         return {
             "status": "resolved" if ranked else "unresolved",

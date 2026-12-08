@@ -76,6 +76,19 @@ class Enrollment(SemesterRecord):
     student_id: Mapped[UUID]
 
 
+class ProgramGroupCount(SemesterRecord):
+    __tablename__ = "program_group_counts"
+    __table_args__ = (
+        tenant_link("semesters", "semester_id"),
+        tenant_link("academic_programs", "program_id"),
+        tenant_key("semester_id", "program_id"),
+        CheckConstraint("desired_count >= 0", name="nonnegative_count"),
+    )
+
+    program_id: Mapped[UUID]
+    desired_count: Mapped[int]
+
+
 class StudentGroup(SemesterRecord):
     __tablename__ = "student_groups"
     __table_args__ = (

@@ -355,7 +355,7 @@ class AcademicManagement:
                             raise InputError(409, "active_dependents", key)
                     if (
                         isinstance(record, c.AdmissionCohort)
-                        and key in {"program_id", "curriculum_version_id"}
+                        and key in {"program_id", "curriculum_version_id", "entry_year_id"}
                         and value != getattr(record, key)
                     ):
                         raise InputError(422, "immutable_field", key)
@@ -489,13 +489,13 @@ class AcademicManagement:
 
     @staticmethod
     def _protect_curriculum(session: Session, tenant: UUID, record: VersionedRecord) -> None:
-        if isinstance(record, (c.CurriculumVersion, c.CurriculumCourse)):
+        if isinstance(record, (c.CurriculumVersion, c.CurriculumCourse, c.CourseRelationship)):
             version = (
                 record.id
                 if isinstance(record, c.CurriculumVersion)
                 else record.curriculum_version_id
             )
-            if (
+            if version is not None and (
                 session.scalar(
                     select(c.AdmissionCohort.id)
                     .where(
@@ -537,8 +537,29 @@ class AcademicManagement:
                 isinstance(day, date) and not term.starts_on <= day <= term.ends_on for day in dates
             ):
                 raise InputError(422, "calendar_date_outside_term")
-        if isinstance(record, c.CurriculumCourse):
+        if isinstance(record, (c.CurriculumCourse, c.CourseRelationship)):
             self._protect_curriculum(session, tenant, record)
+        if isinstance(record, c.CourseRelationship):
+            if record.course_id == record.related_course_id:
+                raise InputError(422, "self_course_relationship", "related_course_id")
+            if (
+                record.curriculum_version_id is not None
+                and session.scalar(
+                    select(c.CurriculumCourse.id).where(
+                        c.CurriculumCourse.tenant_id == tenant,
+                        c.CurriculumCourse.curriculum_version_id == record.curriculum_version_id,
+                        c.CurriculumCourse.course_id == record.course_id,
+                        c.CurriculumCourse.archived_at.is_(None),
+                    )
+                )
+                is None
+            ):
+                raise InputError(422, "relationship_course_outside_curriculum", "course_id")
+        if isinstance(record, c.AdmissionCohort):
+            version = session.get(c.CurriculumVersion, record.curriculum_version_id)
+            entry = session.get(c.AcademicYear, record.entry_year_id)
+            if version is None or entry is None or version.effective_on > entry.ends_on:
+                raise InputError(422, "curriculum_after_entry_year", "curriculum_version_id")
         if isinstance(record, c.Semester):
             year = session.get(c.AcademicYear, record.academic_year_id)
             if (
