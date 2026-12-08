@@ -16,7 +16,7 @@ Submission rechecks the exact IDs, latest selections, current snapshot and all h
 
 Only an explicit university-wide President grant can approve, reject or request revision. Existing university member managers may invite an account to that explicit role; administrative and scheduling grants alone provide no decision authority. Rejection and revision requests require a reason. The decision carries the exact submitted revision and there is at most one decision per proposal. A change requires a new composite revision and submission.
 
-Migration `20261208_16` adds RLS and immutable history for the round, department choices, composites, submissions and decisions. Actor and timestamp are stored for every operation. The President sees submitted university proposals with full department selections, validation, native solver evidence and alternative scores. Department-scoped readers cannot access the university submission inbox. Approval here records a decision. Phase 19 owns publication.
+Migration `20261208_16` adds RLS and immutable history for the round, department choices, composites, submissions and decisions. Actor and timestamp are stored for every operation. The President sees submitted university proposals with full department selections, validation, native solver evidence and alternative scores. Department-scoped readers cannot access the university submission inbox. Approval here records a decision. Phase 19 [publication](publication.md) is a separate action. A replacement proposal must reference a registered amendment to the active publication before submission, and the President sees its reason and affected occurrences.
 
 ## API
 

@@ -4,7 +4,15 @@ from enum import StrEnum
 from typing import Annotated, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictInt,
+    StringConstraints,
+    model_validator,
+)
 
 
 class Category(StrEnum):
@@ -64,6 +72,16 @@ class MergePayload(BaseModel):
         return self
 
 
+class PublicationPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    allow_publication: StrictBool
+    allow_amendments: StrictBool
+    allow_negotiable_conflicts: StrictBool
+    notify_affected_students: StrictBool
+    notify_affected_instructors: StrictBool
+
+
 class PolicyDraft(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -91,6 +109,10 @@ class PolicyDraft(BaseModel):
             NegotiablePayload.model_validate(self.payload)
         if self.category is Category.MERGE:
             MergePayload.model_validate(self.payload)
+        if self.category is Category.PUBLICATION:
+            if any((self.scope.faculty_id, self.scope.department_id, self.scope.program_id)):
+                raise ValueError("publication policy must be university-wide or semester-scoped")
+            PublicationPayload.model_validate(self.payload)
         return self
 
 

@@ -1,5 +1,13 @@
 # Schedora development progress
 
+## Rebuild Phase 19 — Publication, amendments and notifications
+
+- **Status and scope** — Closes G36, G50–G53 for exact-revision publication, controlled republishing and in-app notification delivery. Explicit publisher grants and effective institutional policy guard activation. A fresh independent validation and approval evidence are pinned in the immutable publication record.
+- **Modules** — Publication gates, historical placement comparison, governance amendment review, RLS migration `20261208_17`, transactional in-app outbox and worker, scoped API and Persian RTL workspace.
+- **Verification** — 112 pytest cases, 5 Vitest cases and 20 Playwright desktop/mobile cases passed. The PostgreSQL fixture verified stale approval, incomplete and invalid schedules, competing activation, unchanged prior publication, amendment approval, elapsed-session rejection, transient delivery rollback, deduplication, revoked recipients and terminal retry failure. Browser coverage used simulated responses for the publication commands. Ruff, mypy, ESLint, Prettier, TypeScript, Vite build, Compose readiness, and Alembic upgrade, empty-schema downgrade and drift checks passed.
+- **Acceptance and limits** — An immutable predecessor chain admits one active head per university and semester. Amendments protect started and elapsed occurrences and require a new presidential review. Outbox rows retry with exponential delay and use one logical delivery per recipient and publication. Real publication values, audience choices and publisher delegation require institutional approval. In-app delivery operates without external email. Phase 20 owns personal timetable projections, reports and integration access.
+- **Git** — Find the commit with `git log -1 --format=%H --grep="^feat(phase-19): implement publication and notifications$"`. Compare that hash with `git ls-remote origin refs/heads/codex/schedora-rebuild`.
+
 ## Rebuild Phase 18 — Department selections, global assembly and presidential review
 
 - **Status and scope** — G26 and G46–G49 implemented. G50 now has append-only governance evidence. Department managers compare and select complete alternatives within their own department; global assembly revalidates the composite independently; a university-wide President grant decides one exact submitted revision.

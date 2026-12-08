@@ -363,6 +363,9 @@ class Capture:
         )
         chosen = []
         for category in Category:
+            if category is Category.PUBLICATION:
+                # This policy governs activation and is resolved on the publication date.
+                continue
             selected = InstitutionalPolicies.resolve_in_transaction(
                 self.session, self.tenant, selectors, category, on
             )["selected"]

@@ -62,7 +62,7 @@ The [current policy enum](rebuild/backend/schedora/identity/policy.py) defines n
 | Publication and amendment | Separate publisher grant. Exact approval, completeness and current independent validation required. Reapproval for changed revisions. | 19 |
 | Reports, dashboards and integration | Authorize each projection and export independently. Education managers and faculty managers see their effective academic scope. Students and instructors see self. Auditors cannot mutate. Integration authority uses explicit scoped credentials. | 20, 25 |
 
-President is an explicit university-wide grant. Publisher remains a planned grant. Existing job/file permission constants do not imply implemented routes. Verify distinct approval and publication privileges, withholding counts for other scopes, denial after grant revocation and no self-identity substitution.
+President and publisher are distinct explicit university-wide grants. Existing job/file permission constants do not imply implemented routes. Verify distinct approval and publication privileges, withholding counts for other scopes, denial after grant revocation and no self-identity substitution.
 
 ## Greenfield Phase 08 policy permissions
 
@@ -89,3 +89,7 @@ The [solver diagnosis view and endpoint](docs/rebuild/infeasibility-diagnosis.md
 [Scenario creation and repair](docs/rebuild/scenarios.md) require university scheduling write and base-revision access. Only the creator or granted oversight can read evidence. University administrators can clean up expired scenarios.
 
 [Department selection and presidential review](docs/rebuild/governance.md) require the respective explicit grants. The President can see submitted university proposals; general university scheduling writes carry no presidential decision permission.
+
+## Greenfield Phase 19
+
+The explicit publisher grant permits readiness, activation and aggregate notification status. University-wide schedule writers register amendments and submit the new revision through governance. The explicit President grant authorizes the exact presidential decision. Publishers and university-wide governance readers can inspect publication history. Student and professor inboxes derive the recipient from the current authenticated membership and active matching personal grant. [Publication and delivery](docs/rebuild/publication.md)

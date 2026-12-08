@@ -19,7 +19,7 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 | 16 | [Scoped manual editing and placement locks](draft-editing.md). G43 verified; G36 adds independent draft validation. | — |
 | 17 | [Isolated scenarios and incremental repair](scenarios.md). G44 verified with locked and elapsed preservation, dependency expansion and comparison. | — |
 | 18 | [Department selection and presidential review](governance.md). G26 and G46–G49 verified; G50 has immutable governance evidence. | — |
-| 19 | Activate only approved complete freshly validated proposals. Implement amendments, immutable governance history and authorized notification delivery with deduplication. | G36, G50, G51, G52, G53 |
+| 19 | [Controlled publication, amendments and in-app notifications](publication.md). G36 and G50–G53 verified with synthetic policies. The university supplies its own approved publication policy and delegates the publisher grant. | — |
 | 20 | Deliver self-only portals, scoped report projections, integration access and selected-revision exports. Dashboard data services reuse these projections. | G55, G57, G58, G59, G60 |
 | 21 | Verify Persian-first critical flows, dates/numbers, mixed direction, RTL output and keyboard operation. Implement Persian rendering for files and calendar clients. | G61, G69, G70, G71 |
 | 22 | Verify equivalent deployment profiles, observability and restore tooling. Run a synthetic restore drill before the institutional recovery gate. | G62, G66 |
@@ -31,4 +31,4 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 
 Use synthetic fixtures to prove edge cases and objective priority. Use PostgreSQL integration tests for permission boundaries, transactional behavior and historical evidence, and Playwright for real authorized Persian journeys. Keep mocked UI tests for deterministic error states and use live-backed checks for acceptance. Record observed outcomes and unresolved decisions in development progress.
 
-**Next phase** · Phase 19, controlled publication and amendments.
+**Next phase** · Phase 20, personal timetable portals, scoped reports, exports and integration access.

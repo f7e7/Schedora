@@ -14,6 +14,7 @@ class Role(StrEnum):
     STUDENT = "student"
     AUDITOR = "auditor"
     PRESIDENT = "president"
+    PUBLISHER = "publisher"
 
 
 class Permission(StrEnum):
@@ -32,6 +33,7 @@ class Permission(StrEnum):
     SCHEDULE_WRITE = "schedule.evidence.write"
     PRESIDENT_REVIEW = "governance.president.review"
     DEPARTMENT_SELECT = "governance.department.select"
+    PUBLISH = "governance.publish"
 
 
 READ = frozenset({Permission.CATALOG})
@@ -59,6 +61,7 @@ PERMISSIONS = {
     Role.PROFESSOR: frozenset({Permission.PERSONAL}),
     Role.STUDENT: frozenset({Permission.PERSONAL}),
     Role.PRESIDENT: frozenset({Permission.PRESIDENT_REVIEW}),
+    Role.PUBLISHER: frozenset({Permission.PUBLISH}),
     Role.AUDITOR: READ | POLICY_READ | {Permission.AUDIT, Permission.SCHEDULE_READ},
 }
 

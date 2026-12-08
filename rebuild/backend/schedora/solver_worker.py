@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
 from schedora.academics.cp_scheduler import solve
+from schedora.academics.publication_outbox import dispatch
 from schedora.academics.solver_contract import Outcome, SolveResult
 from schedora.academics.solver_jobs import Claim, SolverJobs
 from schedora.config import load_settings
@@ -94,7 +95,8 @@ def main() -> None:
     settings = load_settings()
     logger = configure_logging(settings.log_level)
     db = Database(settings.connection_url())
-    jobs = SolverJobs(Access(Auth(db, settings, ConfiguredMailer(settings))))
+    access = Access(Auth(db, settings, ConfiguredMailer(settings)))
+    jobs = SolverJobs(access)
     stopped = Event()
 
     def stop(_signal: int, _frame: object) -> None:
@@ -111,6 +113,7 @@ def main() -> None:
                 for tenant in jobs.tenants():
                     if stopped.is_set():
                         break
+                    dispatch(access, tenant)
                     claim = jobs.claim(tenant, worker)
                     if claim is not None:
                         running = True

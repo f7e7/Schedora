@@ -121,3 +121,5 @@ Migration `20261208_14` extends placement lock fields and adds immutable edit an
 Migration `20261208_15` adds tenant-scoped immutable [scenario inputs and expiring repair evidence](docs/rebuild/scenarios.md).
 
 Migration `20261208_16` adds tenant-scoped immutable [governance records](docs/rebuild/governance.md) and exact revision links for selections, submissions and presidential decisions.
+
+Migration `20261208_17` adds the RLS-protected [publication chain, amendment evidence and transactional notification outbox](docs/rebuild/publication.md). Immutable publication rows have at most one predecessor and successor in the same tenant and semester. Delivery rows are unique per publication, membership and channel.

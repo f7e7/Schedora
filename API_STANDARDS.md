@@ -64,3 +64,5 @@ The [solver diagnosis contract](docs/rebuild/infeasibility-diagnosis.md) uses th
 [Scenario and repair commands](docs/rebuild/scenarios.md) use the immutable base revision and explicit hypothetical changes with scoped retention.
 
 [Schedule governance](docs/rebuild/governance.md) uses exact alternative and composite revision references and optimistic department selection versions.
+
+[Publication](docs/rebuild/publication.md#api) pins the exact approved submission and revision plus the expected active publication. Readiness repeats the activation checks without persisting a publication. Notification status is aggregated for publishers, and inbox reads derive the recipient from the authenticated identity.

@@ -248,8 +248,9 @@ class InstitutionalPolicies:
         self.access._mode(tenant)
         with self.access.db.tenant_transaction(tenant) as session:
             self.access._with_university_lock(session, tenant)
-            selected = target(session, tenant, draft.scope, draft.starts_on)
-            if draft.scope.semester_id:
+            teaching_date = None if draft.category is Category.PUBLICATION else draft.starts_on
+            selected = target(session, tenant, draft.scope, teaching_date)
+            if draft.scope.semester_id and teaching_date is not None:
                 term = session.get(Semester, draft.scope.semester_id)
                 assert term is not None
                 if draft.ends_before.toordinal() > term.ends_on.toordinal() + 1:
@@ -468,7 +469,8 @@ class InstitutionalPolicies:
         cls, session: Session, tenant: UUID, selectors: PolicyScope, category: Category, on: date
     ) -> dict[str, object]:
         """Resolve in a tenant transaction and pin the returned evidence in future snapshots."""
-        selected = target(session, tenant, selectors, on)
+        teaching_date = None if category is Category.PUBLICATION else on
+        selected = target(session, tenant, selectors, teaching_date)
         matches = []
         for candidate in cls._candidates(session, tenant, category.value, on):
             try:
@@ -510,7 +512,8 @@ class InstitutionalPolicies:
     ) -> dict[str, object]:
         self.access._mode(tenant)
         with self.access.db.tenant_transaction(tenant) as session:
-            selected = target(session, tenant, selectors, on)
+            teaching_date = None if category is Category.PUBLICATION else on
+            selected = target(session, tenant, selectors, teaching_date)
             self._authorize(
                 session, tenant, principal.account_id, Permission.POLICY_READ, selected.scope
             )

@@ -65,6 +65,11 @@ type Submission = {
   } | null;
   solver_evidence?: unknown;
   alternative_evidence?: unknown[];
+  amendment?: {
+    publication_id: string;
+    reason: string;
+    affected: { occurrence_id: string }[];
+  } | null;
 };
 
 const uuid = "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
@@ -99,6 +104,8 @@ const errors: Record<string, string> = {
     "اجرا باید دست‌کم دو گزینهٔ کامل و معتبر داشته باشد.",
   governance_review_pending: "پیشنهاد قبلی این دور هنوز در انتظار تصمیم است.",
   governance_already_submitted: "این نسخه قبلاً ارسال شده است.",
+  publication_amendment_required:
+    "برای جایگزینی انتشار فعال، ابتدا اصلاحیه را در صفحهٔ انتشار ثبت کنید.",
 };
 
 async function read<T>(response: Response): Promise<T> {
@@ -557,6 +564,18 @@ export default function GovernanceWorkspace() {
           {composite && (
             <>
               <CompositeDetails data={composite} />
+              {composite.revision_id && (
+                <a
+                  href={`/scheduling/publication?${new URLSearchParams({
+                    university,
+                    semester,
+                    composite: composite.id,
+                    revision: composite.revision_id,
+                  })}`}
+                >
+                  ثبت اصلاحیه برای انتشار فعال
+                </a>
+              )}
               <button
                 disabled={
                   pending || !composite.eligible || !composite.revision_id
@@ -649,6 +668,23 @@ export default function GovernanceWorkspace() {
                 </details>
                 {proposal.decision?.reason && (
                   <p>دلیل تصمیم {proposal.decision.reason}</p>
+                )}
+                {proposal.amendment && (
+                  <details>
+                    <summary>اصلاحیهٔ انتشار پیشین</summary>
+                    <p>{proposal.amendment.reason}</p>
+                    <p>
+                      شناسهٔ انتشار{" "}
+                      <bdi>{proposal.amendment.publication_id}</bdi>
+                    </p>
+                    <ul>
+                      {proposal.amendment.affected.map(({ occurrence_id }) => (
+                        <li key={occurrence_id}>
+                          <bdi>{occurrence_id}</bdi>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
                 )}
                 {proposal.status === "submitted" && (
                   <form onSubmit={(e) => decision(e, proposal)}>

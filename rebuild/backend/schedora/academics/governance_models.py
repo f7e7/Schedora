@@ -117,6 +117,7 @@ class PresidentialDecision(Base):
     __tablename__ = "presidential_decisions"
     __table_args__ = (
         tenant_key("semester_id", "submission_id"),
+        tenant_key("semester_id", "submission_id", "id", "action"),
         tenant_link(
             "presidential_submissions",
             "semester_id",

@@ -57,6 +57,7 @@ export default function App() {
         </p>
         <p>
           <a href="/scheduling/governance">انتخاب و بررسی برنامهٔ دانشگاه</a>
+          <a href="/scheduling/publication">انتشار برنامه و اعلان‌ها</a>
         </p>
       </header>
       <section aria-labelledby="status-heading">

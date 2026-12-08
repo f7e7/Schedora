@@ -19,6 +19,7 @@ from schedora.academics.schedule_service import ScheduleService
 from schedora.academics.solver_contract import PartialSolveRequest, SolveRequest
 from schedora.academics.solver_jobs import SolverJobs
 from schedora.api.governance import governance_router
+from schedora.api.publication import publication_router
 from schedora.identity.auth import Principal
 
 
@@ -287,4 +288,5 @@ def scheduling_router(
         return service.assignment_windows(principal, university_id, semester_id, assignment_id)
 
     router.include_router(governance_router(service, current, write))
+    router.include_router(publication_router(service, current, write))
     return router

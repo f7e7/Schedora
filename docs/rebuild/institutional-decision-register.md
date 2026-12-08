@@ -12,7 +12,7 @@ This register lists open institutional inputs for Rebuild. Owner labels identify
 | Program student-group counts and handling of existing groups | Owning department manager | Pending | G06 | Group records remain separate from any approved count decision. |
 | Teaching calendar dates, conversion and display conventions | Registrar and campus calendars owner | Pending | G09, G16–G22, G70 | Calendar rules must be configured per approved scope. Display conventions require confirmation. |
 | Alternative diversity, scoring configuration and approved preference definitions | Academic governance and scheduling office | Pending | G34, G35, G45 | Objective order stays fixed. Institution-specific metrics and bounds still need approval. |
-| President review, publisher delegation and handling of acceptable unresolved conflicts | University President and registrar | Pending | G48–G53 | Publication requires explicit authority, exact approval and fresh independent validation. |
+| Publisher delegation, publication and amendment permission, treatment of unresolved conflicts and in-app notification audiences | University President and registrar | Pending | G48–G53 | Publication requires an active approved policy, explicit delegated authority, exact approval and fresh independent validation. |
 | Integration identifiers, notification channels and privacy retention | Data, privacy and operations owners | Pending | G53, G57, G63, G76 | Use controlled fixtures until the tenant approves production handling. |
 | Recovery objectives, workload targets and institutional pilot | IT operations, academic sponsor and security owner | Pending | G65, G68, G74, G76 | Report synthetic verification separately. Release readiness awaits witnessed institutional sign-off. |
 

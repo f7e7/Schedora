@@ -53,7 +53,7 @@ Grants accumulate within the selected university. Every action additionally chec
 
 ## Approval transitions
 
-[Implemented department selection, composite assembly and presidential review](governance.md) cover steps 1–4. Phase 19 owns step 5.
+[Department selection, composite assembly and presidential review](governance.md) cover steps 1–4. [Controlled publication and amendments](publication.md) cover step 5 and the in-app notification outbox.
 
 1. Generate a set of complete, independently validated university-wide alternatives against one snapshot. Department managers see only their offering placements and authorized conflict projections. Select one alternative revision per participating department. Apply optimistic concurrency and record replacements as new selections.
 2. Pin one current selection per required department. Copy placements by owning department using stable occurrence IDs. Shared teaching and resources retain canonical identities. Require all owners and obligations to be represented exactly once. Independently validate the university composite. Show redacted conflict details to managers and full evidence to an authorized university operator.

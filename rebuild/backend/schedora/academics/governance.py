@@ -21,6 +21,7 @@ from schedora.academics.governance_models import (
     PresidentialSubmission,
     UniversityComposite,
 )
+from schedora.academics.publication_amendments import active, amendment_for
 from schedora.academics.schedule_contract import Candidate, Placement, Snapshot
 from schedora.academics.schedule_models import ScheduleRevision
 from schedora.academics.schedule_service import ScheduleService
@@ -445,6 +446,13 @@ class Governance:
         ):
             raise InputError(409, "governance_composite_invalid")
 
+    @staticmethod
+    def _amendment_base(session: Session, tenant: UUID, term: UUID, revision: UUID) -> None:
+        previous = active(session, tenant, term)
+        amendment = amendment_for(session, tenant, term, revision)
+        if previous is not None and (amendment is None or amendment.publication_id != previous.id):
+            raise InputError(409, "publication_amendment_required")
+
     def submit(
         self,
         principal: Principal,
@@ -458,6 +466,7 @@ class Governance:
             self.schedule._authorize(session, principal, tenant, Permission.SCHEDULE_WRITE)
             composite = self._composite(session, tenant, term, command.composite_id)
             self._reviewable(session, composite, command.revision_id)
+            self._amendment_base(session, tenant, term, command.revision_id)
             existing = session.scalar(
                 select(PresidentialSubmission.id).where(
                     PresidentialSubmission.tenant_id == tenant,
@@ -577,6 +586,7 @@ class Governance:
                     raise InputError(409, "governance_decision_stale")
                 if command.action == "approve":
                     self._reviewable(session, composite, command.revision_id)
+                    self._amendment_base(session, tenant, term, command.revision_id)
                 decision = PresidentialDecision(
                     tenant_id=tenant,
                     semester_id=term,
@@ -591,9 +601,17 @@ class Governance:
                 session.flush()
             source = self._round(session, tenant, term, proposal.round_id)
             job = session.get(SchedulingJob, source.id)
+            amendment = amendment_for(session, tenant, term, proposal.revision_id)
             return {
                 **self._proposal_view(proposal, decision),
                 "composite": composite_view(composite),
+                "amendment": {
+                    "publication_id": amendment.publication_id,
+                    "reason": amendment.reason,
+                    "affected": amendment.affected,
+                }
+                if amendment
+                else None,
                 "solver_evidence": job.result if job is not None else None,
                 "alternative_evidence": [
                     {
