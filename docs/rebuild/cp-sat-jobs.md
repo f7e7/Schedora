@@ -26,7 +26,7 @@ The independent validator checks every accepted incumbent against the frozen inp
 | `WORKER_FAILURE` | A process failed or a lease expired and the allowed attempts have been exhausted. |
 | `INVALID_INPUT`, `MISSING_POLICY` | Invalid snapshot/model/evidence, or missing or out-of-effect required policy. |
 
-Phase 11 defines no objective. Objective values and bounds remain empty. See [Google's native status definitions](https://developers.google.com/optimization/cp/cp_solver/).
+Phase 11 feasibility requests have empty objective values and bounds. Phase 12 clients opt in to [lexicographic optimization, alternatives and Match Score](optimization.md). See [Google's native status definitions](https://developers.google.com/optimization/cp/cp_solver/).
 
 ## Worker and permissions
 

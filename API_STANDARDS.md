@@ -50,3 +50,5 @@ Phase 09 adds [program group counts and dated rule evidence](docs/rebuild/academ
 Phase 10 adds [semester input capture, availability and schedule evidence](docs/rebuild/semester-validation.md#authorized-api). The validation result separates hard validity, coverage and approved negotiable conflict budgets. A successful request can record a revision with a negative validation result.
 
 Phase 11 adds [leased scheduling jobs](docs/rebuild/cp-sat-jobs.md#api) with actor-scoped idempotency, progress and cancellation. The terminal state retains separate native result, product outcome, proof scope and linked independently validated revision.
+
+Phase 12 adds [lexicographic evidence, alternatives and Match Score](docs/rebuild/optimization.md). Clients opt in through `configuration.optimization`. Proven integer bounds, outcome, shortfall and alternative score evidence are available from the job resource.

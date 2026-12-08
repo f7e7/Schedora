@@ -31,7 +31,7 @@ Store dated occurrences with UTC start and end and the source local date and IAN
 
 ## HTTP contract
 
-### Shipped paths through Phase 11
+### Shipped paths through Phase 12
 
 The implementation exposes [identity](../../rebuild/backend/schedora/api/identity.py), [academic admin](academic-data-management.md#api-contract), [Excel](excel-interchange.md#api) and [recurrence](academic-calendar.md#api) routes. Catalog listing uses bounded offset/limit. Catalog stale writes return `409`. Personal identity reads currently resolve academic profiles. The table below describes the planned schedule contracts and earlier design names. Keep shipped paths and response shapes for existing callers.
 
@@ -43,13 +43,15 @@ The [semester scheduling evidence API](semester-validation.md#authorized-api) pe
 
 The [CP-SAT jobs API](cp-sat-jobs.md#api) dispatches frozen snapshots to a separately supervised worker through PostgreSQL. Independent validation gates any persisted incumbent revision. Proof scope includes the pinned recurrence dates, time grid and approved rules.
 
+[Lexicographic requests](optimization.md) reuse that queue. They pin each proved priority with equality and persist distinct validated alternatives and their normalized quality evidence. An interrupted higher tier prevents optimizing later tiers.
+
 ### Phase 08A planned contract details
 
 Paths are relative to the university scope. All state changes require current effective grant, revision where applicable and audit or evidence persistence.
 
 | Phase | Operation and payload | Observable outcome |
 | --- | --- | --- |
-| 12–15 | Request optimized alternatives, partial result, diagnosis or corrective evaluation with snapshot and declared parameters. | Job status and reason, objective bounds, omissions, provenance or independently checked change witness. |
+| 13–15 | Request partial result, diagnosis or corrective evaluation with snapshot and declared parameters. | Job status and reason, omissions, provenance or independently checked change witness. |
 | 16–17 | Edit revision, lock occurrence fields or repair an isolated scenario with baseline revision. | Candidate validation and diff. Stale or locked changes rejected. |
 | 18–19 | Select, submit, decide and publish with expected revision. Reject and revision decisions require reason. Amendments link to prior publication. | Exact pinned composite/decision, atomic active publication and authorized notification status. |
 | 20–25 | Read reports, exports, personal timetable and dashboard views by permitted term/revision. | Scope-filtered live data, archive lineage and effective revision metadata. Personal APIs derive identity from session. |

@@ -28,6 +28,7 @@ def failed(claim: Claim, outcome: Outcome, reason: str) -> SolveResult:
         termination_reason=reason,
         snapshot_digest=claim.snapshot_digest,
         configuration=claim.configuration,
+        engine_version=claim.configuration.engine_version,
     )
 
 

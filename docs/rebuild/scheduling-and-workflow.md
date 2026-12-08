@@ -32,7 +32,7 @@ An independent validator reads the snapshot and dated placements without the sol
 
 ## Match Score
 
-Normalize versioned soft metrics to `[0, 1]` with approved bounds and a defined direction. The default proposed formula is `100 × sum(weight × normalized_component) / sum(weight)` over applicable positively weighted metrics. Exclude inapplicable components and show the reason. If none apply, use 100 and label the absence of applicable preferences. Clamp to valid endpoints and round only for display. Store raw and normalized components, applicability, weights, bounds, configuration version, exact snapshot reference, revision, solver status, algorithm and validator versions. A manually composed revision records its origin and the status of each source run. Display completeness, hard validity and negotiable conflict count and severity alongside the score. Match Score measures quality and preference satisfaction and carries no probability interpretation or approval authority.
+Normalize versioned soft metrics to `[0, 1]` with recorded bounds and direction. The formula is `100 × sum(weight × normalized_component) / sum(weight)` over applicable positively weighted metrics. Exclude missing or inapplicable components and show the reason. When none apply, return null. Display completeness, hard validity and negotiable conflict count and severity alongside the score. [Implemented optimization and scoring](optimization.md)
 
 ## Permissions
 

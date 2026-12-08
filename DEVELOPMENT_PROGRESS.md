@@ -1,5 +1,14 @@
 # Schedora development progress
 
+## Rebuild Phase 12 — Lexicographic optimization, alternatives and Match Score
+
+- **Status** — G34, G35 and G45 implemented and tested. G46 now includes tier and score evidence. Governance projections remain Phase 18.
+- **Completed work** — Added an explicit nine-stage CP-SAT path with exact integer values, bounds and proof status. Proven optima are fixed before the next stage. Independently validate alternative revisions generated from the same frozen inputs under cumulative placement-distance cuts. Persist metric applicability, normalization, weights, exact revisions and separate acceptance fields.
+- **Modified modules** — Updated the scheduling worker path and job evidence. Added lexicographic metrics, Match Score, migration `20261208_11`, [optimization contract](docs/rebuild/optimization.md), updated API, schema, roadmap and traceability, and added solver and PostgreSQL tests.
+- **Verification** — 82 Pytest cases including 35 PostgreSQL integration cases. Tests cover priority dominance, interruption, alternatives and shortfall, score bounds and missing metrics, score 100 on a hard-invalid candidate and stored evidence replay. An enumerated synthetic run proved all nine stages, returned three alternatives and produced Match Score 65. Five Vitest and eight Playwright cases and backend and frontend quality gates passed. Compose started and Alembic reported no drift.
+- **Acceptance and limits** — Proof covers the frozen recurrence, model and configured time grid. This phase offers equal-quality alternatives. Descriptive score weights are equal in v1, and no applicable metrics produce null. Phase 13 remains separate.
+- **Commit and push verification** — Locate this commit with `git log -1 --format=%H --fixed-strings --grep="feat(phase-12): implement alternatives and match score" -- DEVELOPMENT_PROGRESS.md`. Fetch and verify the resulting commit against `origin/codex/schedora-rebuild`.
+
 ## Rebuild Phase 11 — CP-SAT scheduling engine and durable jobs
 
 - **Status** — G31–G33, G37 and G38 implemented and tested. G46 has native solver and independent revision evidence.

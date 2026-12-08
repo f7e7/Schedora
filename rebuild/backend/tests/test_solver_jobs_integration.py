@@ -15,6 +15,8 @@ from test_policies_integration import actors as actors
 from test_schedule_integration import build_semester, route
 
 from schedora import solver_worker
+from schedora.academics.match_score import calculate
+from schedora.academics.schedule_contract import Validation
 from schedora.academics.solver_contract import Outcome, SolveResult
 from schedora.academics.solver_jobs import Claim, SolverJobs
 from schedora.academics.solver_models import SchedulingAttempt, SchedulingJob
@@ -31,6 +33,51 @@ pytestmark = [
         reason="requires an isolated PostgreSQL test server",
     ),
 ]
+
+
+def test_optimized_alternatives_and_scores_are_reproducible_from_stored_evidence(
+    actors: Actors,
+    environment: tuple[Database, Settings],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    snapshot = snapshot_id(actors, monkeypatch)
+    _, settings = environment
+    identifier = enqueue(
+        actors,
+        "optimized",
+        snapshot,
+        {
+            "grid_minutes": 60,
+            "optimization": {"alternatives": 2, "minimum_difference": 1},
+        },
+    )
+    runtime = Database(settings.connection_url())
+    try:
+        queue = SolverJobs(Access(Auth(runtime, settings, actors.mailbox)))
+        claim = queue.claim(actors.tenant, uuid4())
+        assert claim is not None
+        execute(queue, claim, Event())
+        base = route(actors)
+        job = actors.owner.get(f"{base}/jobs/{identifier}").json()
+        assert job["result"]["outcome"] == "OPTIMAL", job
+        assert all(tier["proven"] for tier in job["result"]["tiers"])
+        assert len(job["alternatives"]) == 2, job
+        assert len({row["revision_id"] for row in job["alternatives"]}) == 2
+        for item in job["alternatives"]:
+            revision = actors.owner.get(f"{base}/revisions/{item['revision_id']}").json()
+            score = calculate(
+                item["evidence"]["objective_values"],
+                job["result"]["metric_bounds"],
+                UUID(snapshot),
+                UUID(item["revision_id"]),
+                item["evidence"]["native_status"],
+                job["result"]["solver_version"],
+                Validation.model_validate(revision["validation"]),
+            )
+            assert score.model_dump(mode="json") == item["match_score"]
+            assert score.acceptable and score.overall is not None
+    finally:
+        runtime.close()
 
 
 def snapshot_id(actors: Actors, monkeypatch: pytest.MonkeyPatch) -> str:

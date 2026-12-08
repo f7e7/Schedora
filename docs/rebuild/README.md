@@ -38,5 +38,6 @@ The fallback behavior above is a proposed engineering default for missing config
 - [Explainable academic rule evaluation](academic-rule-evaluation.md)
 - [Full-semester inputs and independent validation](semester-validation.md)
 - [CP-SAT scheduling and durable jobs](cp-sat-jobs.md)
+- [Lexicographic optimization and Match Score](optimization.md)
 
 The Phase 08A matrix makes dashboards, versioned reporting in PDF, CSV, JSON, XLSX and applicable iCalendar, manual editing, locks, isolated what-if and verified repairs explicit. Persian is the default with Persian calendar display and locale formatting. English UI remains subject to a separate scope decision. Institutional rules remain versioned decisions made by the appropriate university authority. Phase 08A assigns ownership and verification to remaining implementation phases.

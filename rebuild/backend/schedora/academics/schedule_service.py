@@ -20,7 +20,7 @@ from schedora.academics.schedule_contract import (
 )
 from schedora.academics.schedule_validator import validate
 from schedora.academics.snapshot_capture import Capture
-from schedora.academics.solver_models import SchedulingJob
+from schedora.academics.solver_models import SchedulingAlternative, SchedulingJob
 from schedora.academics.teaching import Offering, Section, SessionComponent, TeachingAssignment
 from schedora.academics.validation import InputError
 from schedora.identity.access import UNIVERSITY_SCOPE, Access
@@ -162,6 +162,15 @@ class ScheduleService:
             )
             .limit(1)
         )
+        if linked_job is None:
+            linked_job = session.scalar(
+                select(SchedulingAlternative.job_id)
+                .where(
+                    SchedulingAlternative.tenant_id == tenant,
+                    SchedulingAlternative.revision_id == revision.id,
+                )
+                .limit(1)
+            )
         if linked_job is not None and revision.actor_id != principal.account_id:
             self._authorize(session, principal, tenant, oversight)
 

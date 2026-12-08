@@ -84,6 +84,7 @@ def candidate_starts(
 class Choice:
     visit: Visit
     selected: cp_model.IntVar
+    negotiable: bool = False
 
 
 @dataclass(frozen=True)
@@ -117,6 +118,7 @@ class SemesterModel:
             lambda: defaultdict(list)
         )
         self.course_conflicts: dict[UUID, list[cp_model.IntVar]] = defaultdict(list)
+        self.course_flags: list[cp_model.IntVar] = []
 
     def build(self) -> None:
         self._check_input()
@@ -288,7 +290,7 @@ class SemesterModel:
         ):
             return None
         flag = self.model.new_bool_var("placement")
-        choice = Choice(visit, flag)
+        choice = Choice(visit, flag, bool(negotiated))
         self.choices.append(choice)
         interval = self._interval(reservation.starts_at, reservation.ends_at, flag)
         self.rooms[room.id].append(interval)
@@ -347,7 +349,9 @@ class SemesterModel:
                 self.model.add_bool_or([~first.selected, ~second.selected, *between])
 
     def _budgets(self) -> None:
-        def limit(by_course: dict[UUID, list[cp_model.IntVar]], maximum: int) -> None:
+        def limit(
+            by_course: dict[UUID, list[cp_model.IntVar]], maximum: int
+        ) -> list[cp_model.IntVar]:
             flags = []
             for choices in by_course.values():
                 self.check()
@@ -355,8 +359,9 @@ class SemesterModel:
                 self.model.add_max_equality(used, choices)
                 flags.append(used)
             self.model.add(sum(flags) <= maximum)
+            return flags
 
-        limit(self.course_conflicts, 5)
+        self.course_flags = limit(self.course_conflicts, 5)
         for policy, courses in self.negotiable.items():
             limit(courses, NegotiablePayload.model_validate(self.policies[policy].payload).budget)
 
@@ -374,6 +379,7 @@ def solve(
         snapshot_digest=snapshot.digest(),
         solver_version=ORTOOLS_VERSION,
         configuration=configuration,
+        engine_version=configuration.engine_version,
     )
 
     def check() -> None:
@@ -390,6 +396,10 @@ def solve(
         evidence.candidate_count = len(built.choices)
         evidence.empty_obligations = built.empty
         check()
+        if configuration.optimization is not None:
+            from schedora.academics.lexicographic import optimize
+
+            return optimize(built, evidence, deadline, cancelled)
         solver = cp_model.CpSolver()
         solver.parameters.num_search_workers = 1
         solver.parameters.random_seed = configuration.random_seed
@@ -398,6 +408,8 @@ def solve(
         status = solver.solve(built.model)
     except CompileFailure as error:
         evidence.outcome, evidence.termination_reason = error.outcome, error.reason
+        if configuration.optimization is not None:
+            evidence.alternative_shortfall = error.reason
         return evidence
     except (ValidationError, KeyError, ValueError, OverflowError):
         evidence.outcome, evidence.termination_reason = Outcome.INVALID_INPUT, "invalid_model_data"

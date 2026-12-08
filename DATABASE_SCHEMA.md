@@ -107,3 +107,7 @@ Migration `20261208_09` adds instructor and facility windows, space and componen
 ## Greenfield Phase 11
 
 Migration `20261208_10` adds tenant-isolated scheduling jobs, attempts and events. Jobs reference the exact snapshot and resulting schedule revision through tenant-and-term foreign keys. Attempt numbers and event order are unique per job. Database triggers prevent updates to completed jobs and attempts and protect append-only transitions. The internal dispatch directory function returns only tenant UUIDs. Downgrade rejects populated job evidence.
+
+## Greenfield Phase 12
+
+Migration `20261208_11` adds `scheduling_alternatives`. Each tenant-scoped immutable record links a job and exact revision in the same semester and university. It stores ordinal rank, optimization evidence and Match Score. The terminal job stores all attempted tier proofs and the diversity configuration.

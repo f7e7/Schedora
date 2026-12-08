@@ -10,10 +10,31 @@ from schedora.academics.base import tenant_key, tenant_link
 from schedora.database import Base
 
 
+class SchedulingAlternative(Base):
+    __tablename__ = "scheduling_alternatives"
+    __table_args__ = (
+        tenant_key("job_id", "rank"),
+        tenant_link("scheduling_jobs", "semester_id", "job_id", target=("semester_id", "id")),
+        tenant_link(
+            "schedule_revisions", "semester_id", "revision_id", target=("semester_id", "id")
+        ),
+        CheckConstraint("rank >= 1", name="rank"),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(ForeignKey("universities.id", ondelete="RESTRICT"))
+    semester_id: Mapped[UUID]
+    job_id: Mapped[UUID]
+    revision_id: Mapped[UUID]
+    rank: Mapped[int]
+    evidence: Mapped[dict[str, JsonValue]] = mapped_column(JSONB)
+    score: Mapped[dict[str, JsonValue]] = mapped_column(JSONB)
+
+
 class SchedulingJob(Base):
     __tablename__ = "scheduling_jobs"
     __table_args__ = (
         tenant_key("id"),
+        tenant_key("semester_id", "id"),
         tenant_key("actor_id", "idempotency_key"),
         tenant_link(
             "semester_snapshots", "semester_id", "snapshot_id", target=("semester_id", "id")

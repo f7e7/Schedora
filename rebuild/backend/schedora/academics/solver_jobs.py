@@ -6,11 +6,17 @@ from pydantic import ValidationError
 from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.orm import Session
 
-from schedora.academics.schedule_contract import Candidate, Snapshot
+from schedora.academics.match_score import calculate
+from schedora.academics.schedule_contract import Candidate, Placement, Snapshot
 from schedora.academics.schedule_models import ScheduleRevision, SemesterSnapshot
 from schedora.academics.schedule_validator import validate
 from schedora.academics.solver_contract import Outcome, SolverConfig, SolveRequest, SolveResult
-from schedora.academics.solver_models import SchedulingAttempt, SchedulingEvent, SchedulingJob
+from schedora.academics.solver_models import (
+    SchedulingAlternative,
+    SchedulingAttempt,
+    SchedulingEvent,
+    SchedulingJob,
+)
 from schedora.academics.validation import InputError
 from schedora.identity.access import UNIVERSITY_SCOPE, Access
 from schedora.identity.auth import Principal
@@ -92,6 +98,14 @@ class SolverJobs:
 
     @staticmethod
     def _view(session: Session, job: SchedulingJob) -> dict[str, object]:
+        alternatives = session.scalars(
+            select(SchedulingAlternative)
+            .where(
+                SchedulingAlternative.tenant_id == job.tenant_id,
+                SchedulingAlternative.job_id == job.id,
+            )
+            .order_by(SchedulingAlternative.rank)
+        )
         attempts = session.scalars(
             select(SchedulingAttempt)
             .where(
@@ -125,6 +139,15 @@ class SolverJobs:
             "lease_until": job.lease_until,
             "result": job.result,
             "revision_id": job.revision_id,
+            "alternatives": [
+                {
+                    "rank": alt.rank,
+                    "revision_id": alt.revision_id,
+                    "evidence": alt.evidence,
+                    "match_score": alt.score,
+                }
+                for alt in alternatives
+            ],
             "attempt_history": [
                 {
                     "id": attempt.id,
@@ -164,7 +187,7 @@ class SolverJobs:
             snapshot = session.get(SemesterSnapshot, body.snapshot_id)
             if snapshot is None or snapshot.tenant_id != tenant or snapshot.semester_id != term:
                 raise InputError(404, "not_found")
-            config = body.configuration.model_dump(mode="json")
+            config = body.configuration.model_dump(mode="json", exclude_none=True)
             old = session.scalar(
                 select(SchedulingJob).where(
                     SchedulingJob.tenant_id == tenant,
@@ -384,7 +407,21 @@ class SolverJobs:
                 if job.lease_until is None or job.lease_until <= timestamp:
                     return False
                 if (
-                    result.outcome not in {Outcome.FEASIBLE, Outcome.TIME_LIMIT}
+                    result.outcome
+                    not in {
+                        Outcome.FEASIBLE,
+                        Outcome.TIME_LIMIT,
+                        Outcome.INCONCLUSIVE,
+                        Outcome.OPTIMAL,
+                    }
+                    or (
+                        result.outcome == Outcome.OPTIMAL
+                        and (
+                            result.proof != "optimal_objective"
+                            or len(result.tiers) != 9
+                            or not all(tier.proven for tier in result.tiers)
+                        )
+                    )
                     or validated.snapshot_digest != job.snapshot_digest
                     or not (
                         validated.valid
@@ -410,6 +447,12 @@ class SolverJobs:
                     session.add(revision)
                     session.flush()
                     job.revision_id = revision.id
+                    if claim.configuration.optimization is not None:
+                        self._alternatives(session, job, claim, result, revision, timestamp)
+                        timestamp = now(session)
+                        if job.lease_until is None or job.lease_until <= timestamp:
+                            session.rollback()
+                            return False
             if (
                 result.outcome == Outcome.WORKER_FAILURE
                 and job.attempts < claim.configuration.max_attempts
@@ -429,12 +472,76 @@ class SolverJobs:
             return True
 
     @staticmethod
+    def _alternatives(
+        session: Session,
+        job: SchedulingJob,
+        claim: Claim,
+        result: SolveResult,
+        primary: ScheduleRevision,
+        timestamp: datetime,
+    ) -> None:
+        config = claim.configuration.optimization
+        assert config is not None
+        accepted: list[dict[UUID, Placement]] = []
+        for rank, alt in enumerate(result.alternatives[: config.alternatives], 1):
+            placement = {p.occurrence_id: p for p in alt.placements}
+            report = validate(claim.snapshot, Candidate(placements=alt.placements))
+            if (
+                not (report.valid and report.complete and report.within_negotiable_budget)
+                or (rank == 1 and alt.placements != result.placements)
+                or alt.objective_values != result.objective_values
+                or any(
+                    sum(prior[key] != value for key, value in placement.items())
+                    < config.minimum_difference
+                    for prior in accepted
+                )
+            ):
+                result.alternative_shortfall = "independent_validation_rejected"
+                break
+            revision = primary
+            if rank > 1:
+                revision = ScheduleRevision(
+                    tenant_id=job.tenant_id,
+                    semester_id=job.semester_id,
+                    snapshot_id=job.snapshot_id,
+                    actor_id=job.actor_id,
+                    placements=[p.model_dump(mode="json") for p in alt.placements],
+                    validation=report.model_dump(mode="json"),
+                    created_at=timestamp,
+                )
+                session.add(revision)
+                session.flush()
+            score = calculate(
+                alt.objective_values,
+                result.metric_bounds,
+                job.snapshot_id,
+                revision.id,
+                alt.native_status,
+                result.solver_version,
+                report,
+            )
+            session.add(
+                SchedulingAlternative(
+                    tenant_id=job.tenant_id,
+                    semester_id=job.semester_id,
+                    job_id=job.id,
+                    revision_id=revision.id,
+                    rank=rank,
+                    evidence=alt.model_dump(mode="json", exclude={"placements", "validation"}),
+                    score=score.model_dump(mode="json"),
+                )
+            )
+            accepted.append(placement)
+
+    @staticmethod
     def _result(job: SchedulingJob, outcome: Outcome, reason: str) -> SolveResult:
+        configuration = SolverConfig.model_validate(job.configuration)
         return SolveResult(
             outcome=outcome,
             termination_reason=reason,
             snapshot_digest=job.snapshot_digest,
-            configuration=SolverConfig.model_validate(job.configuration),
+            configuration=configuration,
+            engine_version=configuration.engine_version,
         )
 
     @staticmethod
@@ -461,4 +568,4 @@ class SolverJobs:
         )
         job.state, job.active_attempt_id, job.lease_until = "finished", None, None
         job.completed_at = timestamp
-        job.result = result.model_dump(mode="json", exclude={"placements"})
+        job.result = result.model_dump(mode="json", exclude={"placements", "alternatives"})
