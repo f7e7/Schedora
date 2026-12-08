@@ -4,6 +4,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Response
 
+from schedora.academics.corrections import CorrectionRequest
+from schedora.academics.course_merges import CourseMerges, MergePair, MergeReview
 from schedora.academics.diagnosis import Diagnosis
 from schedora.academics.schedule_contract import Candidate, InstructorReplacement, LockCommand
 from schedora.academics.schedule_service import ScheduleService
@@ -22,6 +24,63 @@ def scheduling_router(
         tags=["semester scheduling evidence"],
     )
     jobs = SolverJobs(service.access)
+    merges = CourseMerges(service.access)
+
+    @router.post("/revisions/{key}/corrections", status_code=201)
+    def corrections(
+        university_id: UUID,
+        semester_id: UUID,
+        key: UUID,
+        body: CorrectionRequest,
+        principal: Annotated[Principal, Depends(write)],
+    ) -> dict[str, object]:
+        return service.recommend(principal, university_id, semester_id, key, body)
+
+    @router.get("/corrections/{key}")
+    def correction_evidence(
+        university_id: UUID,
+        semester_id: UUID,
+        key: UUID,
+        principal: Annotated[Principal, Depends(current)],
+    ) -> dict[str, object]:
+        return service.recommendation(principal, university_id, semester_id, key)
+
+    @router.post("/course-merges", status_code=201)
+    def propose_merge(
+        university_id: UUID,
+        semester_id: UUID,
+        body: MergePair,
+        principal: Annotated[Principal, Depends(write)],
+    ) -> dict[str, object]:
+        return merges.propose(principal, university_id, semester_id, body)
+
+    @router.get("/course-merges/candidates")
+    def merge_candidates(
+        university_id: UUID,
+        semester_id: UUID,
+        source_section_id: UUID,
+        principal: Annotated[Principal, Depends(current)],
+    ) -> dict[str, object]:
+        return merges.candidates(principal, university_id, semester_id, source_section_id)
+
+    @router.get("/course-merges/{key}")
+    def inspect_merge(
+        university_id: UUID,
+        semester_id: UUID,
+        key: UUID,
+        principal: Annotated[Principal, Depends(current)],
+    ) -> dict[str, object]:
+        return merges.review(principal, university_id, semester_id, key)
+
+    @router.post("/course-merges/{key}/decisions")
+    def decide_merge(
+        university_id: UUID,
+        semester_id: UUID,
+        key: UUID,
+        body: MergeReview,
+        principal: Annotated[Principal, Depends(write)],
+    ) -> dict[str, object]:
+        return merges.review(principal, university_id, semester_id, key, body)
 
     @router.post("/jobs", status_code=202)
     def enqueue(

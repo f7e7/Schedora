@@ -56,3 +56,5 @@ Phase 12 adds [lexicographic evidence, alternatives and Match Score](docs/rebuil
 The [solver diagnosis contract](docs/rebuild/infeasibility-diagnosis.md) uses the terminal attempt and immutable snapshot, with CSRF and the job's existing read scope. It returns explicit proof classes, exact run references, and a distinct status for unproved or interrupted work.
 
 [Explicit partial planning](docs/rebuild/partial-planning.md) uses a separate CSRF-protected submission endpoint and returns a scoped durable job with a frozen obligation ledger.
+
+[Correction search and merge decisions](docs/rebuild/recommendations.md) expose scoped immutable evidence through the semester scheduling API.

@@ -8,8 +8,10 @@ from sqlalchemy.orm import Session
 from schedora.academics import schedule_models as m
 from schedora.academics.calendar_service import CalendarService
 from schedora.academics.catalog import Department, Professor, Semester
+from schedora.academics.corrections import CorrectionRequest, recommend
 from schedora.academics.group_counts import require
 from schedora.academics.management_models import AcademicChange
+from schedora.academics.recommendation_models import CorrectionEvidence
 from schedora.academics.schedule_contract import (
     Candidate,
     InstructorPeriod,
@@ -145,6 +147,79 @@ class ScheduleService:
             revision = self._revision(session, tenant, term, key)
             self._authorize_job_revision(session, principal, tenant, revision, Permission.AUDIT)
             return self._revision_view(revision)
+
+    @staticmethod
+    def _correction_view(row: CorrectionEvidence) -> dict[str, object]:
+        return {
+            "id": row.id,
+            "revision_id": row.revision_id,
+            "original_snapshot_id": row.original_id,
+            "verification_snapshot_id": row.verification_id,
+            "evidence": row.evidence,
+            "created_at": row.created_at,
+        }
+
+    def recommend(
+        self, principal: Principal, tenant: UUID, term: UUID, key: UUID, body: CorrectionRequest
+    ) -> dict[str, object]:
+        self.access._mode(tenant)
+        with self.access.db.tenant_transaction(tenant) as session:
+            self._authorize(session, principal, tenant, Permission.SCHEDULE_WRITE)
+            revision = self._revision(session, tenant, term, key)
+            self._authorize_job_revision(session, principal, tenant, revision, Permission.MEMBERS)
+            original = self._snapshot(session, tenant, term, revision.snapshot_id)
+            verification = self._snapshot(
+                session,
+                tenant,
+                term,
+                body.verification_snapshot_id or original.id,
+            )
+            before = Snapshot.model_validate(original.payload)
+            after = Snapshot.model_validate(verification.payload)
+            if before.digest() != original.digest or after.digest() != verification.digest:
+                raise InputError(409, "snapshot_digest_mismatch")
+            baseline = [Placement.model_validate(item) for item in revision.placements]
+            original_id, verification_id = original.id, verification.id
+
+        result = recommend(before, after, baseline, body)
+        with self.access.db.tenant_transaction(tenant) as session:
+            self.access._with_university_lock(session, tenant)
+            self._authorize(session, principal, tenant, Permission.SCHEDULE_WRITE)
+            revision = self._revision(session, tenant, term, key)
+            self._authorize_job_revision(session, principal, tenant, revision, Permission.MEMBERS)
+            record = CorrectionEvidence(
+                tenant_id=tenant,
+                semester_id=term,
+                revision_id=key,
+                original_id=original_id,
+                verification_id=verification_id,
+                actor_id=principal.account_id,
+                created_at=datetime.now(UTC),
+                evidence=result.model_dump(mode="json"),
+            )
+            session.add(record)
+            session.flush()
+            return self._correction_view(record)
+
+    def recommendation(
+        self, principal: Principal, tenant: UUID, term: UUID, key: UUID
+    ) -> dict[str, object]:
+        self.access._mode(tenant)
+        with self.access.db.tenant_transaction(tenant) as session:
+            self._authorize(session, principal, tenant, Permission.SCHEDULE_READ)
+            result = session.get(CorrectionEvidence, key)
+            if result is None or result.tenant_id != tenant or result.semester_id != term:
+                raise InputError(404, "not_found")
+            revision = self._revision(session, tenant, term, result.revision_id)
+            self._authorize_job_revision(session, principal, tenant, revision, Permission.AUDIT)
+            if result.actor_id != principal.account_id and not any(
+                self.access._allowed(
+                    session, tenant, principal.account_id, permission, UNIVERSITY_SCOPE
+                )
+                for permission in (Permission.MEMBERS, Permission.AUDIT)
+            ):
+                raise InputError(404, "not_found")
+            return self._correction_view(result)
 
     def _authorize_job_revision(
         self,

@@ -81,3 +81,5 @@ The instructor role manages its own availability through the authenticated membe
 University-wide scheduling writers submit jobs and control their own jobs. University administrators can oversee jobs in their university. University-wide auditors can inspect without cancelling. The same read boundary applies to job-linked schedule revisions. Tenant-scoped workers recheck the requesting actor's grant before claim, heartbeat and terminal evidence. See [solver job permissions](docs/rebuild/cp-sat-jobs.md#worker-and-permissions).
 
 The [solver diagnosis view and endpoint](docs/rebuild/infeasibility-diagnosis.md) inherit existing job evidence read permissions. The POST requires CSRF and performs no academic changes.
+
+[Course merge decisions](docs/rebuild/recommendations.md) require the owning department manager and any additional accounts named in the activated policy with scoped approval. Scheduling writers can request correction evidence within existing revision visibility.

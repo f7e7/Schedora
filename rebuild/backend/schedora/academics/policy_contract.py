@@ -51,6 +51,19 @@ class NegotiablePayload(BaseModel):
         return self
 
 
+class MergePayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    maximum_source_enrollment: Annotated[StrictInt, Field(ge=0)]
+    allow_equivalent_courses: bool
+    additional_approver_ids: list[UUID] = Field(max_length=5)
+
+    @model_validator(mode="after")
+    def unique_approvers(self) -> Self:
+        if len(set(self.additional_approver_ids)) != len(self.additional_approver_ids):
+            raise ValueError("duplicate approver")
+        return self
+
+
 class PolicyDraft(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -76,6 +89,8 @@ class PolicyDraft(BaseModel):
             raise ValueError("policy data exceeds 16000 bytes")
         if self.category is Category.NEGOTIABLE:
             NegotiablePayload.model_validate(self.payload)
+        if self.category is Category.MERGE:
+            MergePayload.model_validate(self.payload)
         return self
 
 

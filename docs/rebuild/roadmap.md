@@ -15,7 +15,7 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 | 12 | [Lexicographic objectives, alternatives and Match Score](optimization.md). G34, G35 and G45 are verified. G46 now includes exact objective proof and score evidence. | — |
 | 13 | [Evidence-based infeasibility diagnosis](infeasibility-diagnosis.md). Exact-run replay, bounded probes and Persian evidence view. G38 and G39 verified. | — |
 | 14 | [Explicit partial planning](partial-planning.md) with hard-valid placements, a residual ledger and database isolation. G40 verified. | — |
-| 15 | Verify individual and combined changes, gate minimum claims on proof and implement non-mutating merge recommendations with explicit department decisions and transactional application. | G14, G15, G41, G42 |
+| 15 | [Verified corrections and course merge decisions](recommendations.md). G14, G15, G41 and G42 tested within approved same-department and finite-search scope. | — |
 | 16 | Implement scoped manual editing, locks, revision checks and independent revalidation. | G43 |
 | 17 | Implement isolated scenarios and incremental repair with locks, elapsed-lesson preservation and diffs. | G44 |
 | 18 | Implement departmental selection, shared-resource composite revalidation, immutable submissions and presidential decisions. Deliver exact revision evidence and block invalid proposals. | G26, G46, G47, G48, G49 |
@@ -31,4 +31,4 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 
 Use synthetic fixtures to prove edge cases and objective priority. Use PostgreSQL integration tests for permission boundaries, transactional behavior and historical evidence, and Playwright for real authorized Persian journeys. Keep mocked UI tests for deterministic error states and use live-backed checks for acceptance. Record observed outcomes and unresolved decisions in development progress.
 
-**Next phase** · Phase 15, verified corrective actions and course merge recommendations.
+**Next phase** · Phase 16, scoped manual editing, locks and full revalidation.

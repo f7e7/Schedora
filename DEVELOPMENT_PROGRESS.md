@@ -1,5 +1,13 @@
 # Schedora development progress
 
+## Rebuild Phase 15 — Verified corrective actions and course merge decisions
+
+- **Status and scope** — Implemented G14, G15, G41 and G42 within the approved same-department merge scope and the recorded finite CP-SAT repair search. Corrections persist exact original and verification snapshots, placement and approved-input deltas, affected courses and sessions, independent validation, cost and native proof evidence.
+- **Modules** — Scoped recommendation APIs, correction search, institutional merge policy schema, append-only proposal and decision history, migration `20261208_13`, and effective section mapping in semester capture.
+- **Verification** — 100 pytest cases including 39 PostgreSQL integrations, 5 Vitest cases, and 12 Playwright cases passed. Ruff, mypy, ESLint, Prettier, TypeScript, Vite build, Compose readiness, and Alembic head and schema checks passed. The PostgreSQL cases verified a denied cross-department scope, stale and duplicate decisions, rollback after staging the mapping, and replay of the unmodified prior snapshot.
+- **Acceptance and limits** — The enumerated synthetic repairs proved costs of one and two changed placements. A simulated unproved incumbent retained independent validation without a minimum claim. The applied merge consolidates future snapshot attendance while preserving source records and prior snapshots. Cross-department approval and institution-specific values remain pending. Academic and policy changes used in correction search enter through separately authorized frozen inputs.
+- **Git** — Find the commit with `git log -1 --format=%H --grep="^feat(phase-15): implement verified corrective recommendations$"`. Compare that hash with `git ls-remote origin refs/heads/codex/schedora-rebuild`.
+
 ## Rebuild Phase 14 — Explicit partial planning
 
 - **Status and scope** — G40 implemented with a separate opt-in submission, durable scoped execution, independent validation and an exact ledger of placed and omitted contact minutes by component and course. The Persian RTL workspace displays the ledger and its evidence.

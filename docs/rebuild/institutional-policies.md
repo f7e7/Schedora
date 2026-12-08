@@ -22,7 +22,7 @@ Each revision has an explicit integer priority. The largest number wins among ac
 | `workload` | Approved limits, appointment periods, units and conversion |
 | `constraints` | Approved hard and negotiable predicate definitions |
 | `negotiable_conflicts` | Integer `budget` from 0 to 5 and distinct `eligible_constraints` rule keys |
-| `course_merge` | Low-enrollment eligibility and workflow criteria |
+| `course_merge` | Explicit source-enrollment threshold, curriculum equivalency eligibility and additional approver accounts for [merge decisions](recommendations.md) |
 | `resource_intervals` | Travel and setup interval rules |
 | `publication` | Approval, publication and amendment rules |
 | `academic_constraints` | Other approved academic policy documents |

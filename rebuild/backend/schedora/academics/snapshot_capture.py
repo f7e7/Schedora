@@ -19,6 +19,7 @@ from schedora.academics.base import SemesterRecord, TenantRecord, VersionedRecor
 from schedora.academics.calendar_service import CalendarService
 from schedora.academics.institutional_policies import InstitutionalPolicies
 from schedora.academics.policy_contract import Category, NegotiablePayload, PolicyScope
+from schedora.academics.recommendation_models import AppliedSectionMerge
 from schedora.academics.recurrence import (
     CLOSED_OVERRIDES,
     DAY,
@@ -128,7 +129,34 @@ class Capture:
         self.programs = {row.id: row for row in self.rows(c.AcademicProgram)}
         offerings = {row.id: row for row in self.rows(t.Offering)}
         sections = {row.id: row for row in self.rows(t.Section)}
-        component_rows = self.rows(t.SessionComponent)
+        merges = dict(
+            self.session.execute(
+                select(AppliedSectionMerge.source_id, AppliedSectionMerge.target_id)
+                .where(
+                    AppliedSectionMerge.tenant_id == self.tenant,
+                    AppliedSectionMerge.semester_id == self.term.id,
+                )
+                .order_by(AppliedSectionMerge.source_id)
+            ).all()
+        )
+        all_components = self.rows(t.SessionComponent)
+        merged_components = {row.id for row in all_components if row.section_id in merges}
+        component_rows = [row for row in all_components if row.id not in merged_components]
+        if merges:
+            if not (merges.keys() | set(merges.values())) <= sections.keys():
+                raise InputError(422, "snapshot_merge_section_missing")
+            self.records["applied_section_merges"] = [
+                {"source_section_id": str(source), "target_section_id": str(target)}
+                for source, target in merges.items()
+            ]
+            merged_offerings = {sections[key].offering_id for key in merges}
+            sections = {key: row for key, row in sections.items() if key not in merges}
+            active_offerings = {section.offering_id for section in sections.values()}
+            offerings = {
+                key: row
+                for key, row in offerings.items()
+                if key not in merged_offerings or key in active_offerings
+            }
         incomplete = (offerings.keys() - {row.offering_id for row in sections.values()}) | (
             sections.keys() - {row.section_id for row in component_rows}
         )
@@ -138,7 +166,8 @@ class Capture:
         audiences = self._audiences()
         enrolled: dict[UUID, set[UUID]] = defaultdict(set)
         for enrollment in self.rows(t.Enrollment):
-            enrolled[enrollment.section_id].add(enrollment.student_id)
+            section_id = merges.get(enrollment.section_id, enrollment.section_id)
+            enrolled[section_id].add(enrollment.student_id)
         assignments = self._instructors()
         resources: dict[UUID, list[PoolUse]] = defaultdict(list)
         for resource in self.rows(t.ComponentResource):
@@ -197,7 +226,7 @@ class Capture:
             windows[entry.professor_id].append(
                 InstructorPeriod.model_validate(entry, from_attributes=True)
             )
-        dated = self._occurrences(calendar_service, components, scopes, windows)
+        dated = self._occurrences(calendar_service, components, scopes, windows, merged_components)
         locks, revisions = self._locks({item.id for item in dated})
         return Snapshot(
             university_id=self.tenant,
@@ -351,6 +380,7 @@ class Capture:
         components: dict[UUID, ComponentInput],
         scopes: dict[UUID, tuple[UUID, set[UUID]]],
         windows: dict[UUID, list[InstructorPeriod]],
+        merged_components: set[UUID],
     ) -> tuple[Obligation, ...]:
         calendars = {row.id: row for row in self.rows(cal.AcademicCalendar)}
         days = {
@@ -411,6 +441,8 @@ class Capture:
         obligations = []
         totals: Counter[UUID] = Counter()
         for row in actual:
+            if row.component_id in merged_components:
+                continue
             component = components.get(row.component_id)
             calendar = calendars.get(row.calendar_id)
             if component is None or calendar is None or calendar.campus_id != component.campus_id:

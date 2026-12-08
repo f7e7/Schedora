@@ -113,3 +113,5 @@ Migration `20261208_10` adds tenant-isolated scheduling jobs, attempts and event
 Migration `20261208_11` adds `scheduling_alternatives`. Each tenant-scoped immutable record links a job and exact revision in the same semester and university. It stores ordinal rank, optimization evidence and Match Score. The terminal job stores all attempted tier proofs and the diversity configuration.
 
 Migration `20261208_12` enforces immutable partial job mode and blocks revision and alternative links for [partial planning](docs/rebuild/partial-planning.md). The ledger is retained in terminal job evidence under existing university RLS.
+
+Migration `20261208_13` records immutable [corrections, merge proposals, decisions and effective enrollment mappings](docs/rebuild/recommendations.md).
