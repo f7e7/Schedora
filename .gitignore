@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!/rebuild/.env.production.example
 .envrc
 .direnv/
 .netrc
@@ -10,6 +11,7 @@
 *.pem
 *.p12
 *.pfx
+*.age
 *.eml
 
 # Local databases, dumps, and university uploads

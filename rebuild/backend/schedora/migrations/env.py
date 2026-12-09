@@ -8,10 +8,12 @@ from schedora.academics.policy_models import PolicyDecision, PolicyVersion
 from schedora.config import load_settings
 from schedora.identity.integration_models import IntegrationAccount
 from schedora.identity.models import Account
+from schedora.ops_models import RetentionRun
 
 assert Account.metadata is metadata and AcademicChange.metadata is metadata
 assert PolicyVersion.metadata is metadata and PolicyDecision.metadata is metadata
 assert IntegrationAccount.metadata is metadata
+assert RetentionRun.metadata is metadata
 
 connection_url = context.config.attributes.get("database_url")
 url = connection_url if isinstance(connection_url, URL) else load_settings().connection_url()

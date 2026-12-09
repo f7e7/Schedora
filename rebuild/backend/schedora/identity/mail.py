@@ -7,6 +7,7 @@ from typing import Protocol
 from uuid import uuid4
 
 from schedora.config import Settings
+from schedora.metrics import STORAGE
 
 
 class Mailer(Protocol):
@@ -18,6 +19,13 @@ class ConfiguredMailer:
         self.settings = settings
 
     def send(self, recipient: str, purpose: str, code: str) -> None:
+        try:
+            self._send(recipient, purpose, code)
+        except (OSError, smtplib.SMTPException):
+            STORAGE.labels("smtp" if self.settings.smtp_host else "mail_spool").inc()
+            raise
+
+    def _send(self, recipient: str, purpose: str, code: str) -> None:
         settings = self.settings
         message = EmailMessage()
         message["From"] = settings.smtp_sender or "schedora@localhost"

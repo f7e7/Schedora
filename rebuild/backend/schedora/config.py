@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
@@ -32,6 +33,9 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     mail_directory: Path | None = None
     runtime_database_url: SecretStr | None = None
+    process_role: Literal["api", "worker", "migration"] = "api"
+    metrics_token: SecretStr | None = None
+    worker_metrics_port: int | None = Field(default=None, ge=1024, le=65535)
 
     @model_validator(mode="after")
     def validate_deployment(self) -> "Settings":
@@ -45,10 +49,17 @@ class Settings(BaseSettings):
         if self.environment == "production" and (
             not self.auth_origin.startswith("https://")
             or not self.secure_cookies
-            or not self.smtp_host
+            or (self.process_role == "api" and not self.smtp_host)
             or self.mail_directory is not None
         ):
             raise ValueError("production requires HTTPS cookies and SMTP")
+        if self.environment == "production" and (
+            self.connection_url().query.get("sslmode") != "verify-full"
+            or not self.connection_url().query.get("sslrootcert")
+        ):
+            raise ValueError("production PostgreSQL requires sslmode=verify-full and a trusted CA")
+        if self.metrics_token and len(self.metrics_token.get_secret_value()) < 32:
+            raise ValueError("metrics credentials require at least 32 characters")
         return self
 
     @field_validator("database_url")
@@ -86,4 +97,20 @@ class Settings(BaseSettings):
 
 
 def load_settings() -> Settings:
-    return Settings()  # type: ignore[call-arg]
+    secrets = {}
+    fields = ("database_url", "runtime_database_url", "smtp_password", "mfa_key", "metrics_token")
+    for field in fields:
+        variable = f"SCHEDORA_{field.upper()}"
+        path = os.environ.get(f"{variable}_FILE")
+        if path:
+            if os.environ.get(variable):
+                raise ValueError(f"{variable} and its file setting are mutually exclusive")
+            try:
+                with Path(path).open(encoding="utf-8") as file:
+                    value = file.read(4097).rstrip("\r\n")
+            except OSError:
+                raise ValueError(f"{variable} secret file is unreadable") from None
+            if not value or len(value) > 4096 or "\n" in value or "\r" in value:
+                raise ValueError(f"{variable} secret file is invalid")
+            secrets[field] = value
+    return Settings(**secrets)  # type: ignore[arg-type]

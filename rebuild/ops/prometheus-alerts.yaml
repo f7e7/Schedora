@@ -1,0 +1,9 @@
+groups:
+  - name: schedora-operations
+    rules:
+      - alert: SchedoraMonitorUnreachable
+        expr: up{job=~"schedora-.*"} == 0
+      - alert: SchedoraDatabaseNotReady
+        expr: schedora_database_ready == 0 or schedora_database_scrape_up == 0
+      - alert: SchedoraRecoveryCommandFailed
+        expr: schedora_recovery_last_success == 0

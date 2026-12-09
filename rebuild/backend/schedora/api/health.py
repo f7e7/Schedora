@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 
 from schedora.database import Database
+from schedora.metrics import DB_READY
 
 
 class Liveness(BaseModel):
@@ -28,11 +29,14 @@ def health_router(database: Database, expected_revision: str) -> APIRouter:
         try:
             revision = database.migration_revision()
         except SQLAlchemyError:
+            DB_READY.set(0)
             response.status_code = 503
             return Readiness(status="degraded", database="unavailable")
         if revision != expected_revision:
+            DB_READY.set(0)
             response.status_code = 503
             return Readiness(status="degraded", database="migration_required")
+        DB_READY.set(1)
         return Readiness(status="ready", database="ready")
 
     return router

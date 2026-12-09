@@ -16,6 +16,7 @@ from schedora.identity.access import UNIVERSITY_SCOPE, Access
 from schedora.identity.auth import IdentityError, Principal
 from schedora.identity.models import Account, Membership, RoleGrant
 from schedora.identity.policy import Permission, Role
+from schedora.metrics import DELIVERY, STORAGE
 
 MAX_ATTEMPTS = 5
 
@@ -155,11 +156,15 @@ def dispatch(access: Access, tenant: UUID) -> int:
                 with session.begin_nested():
                     deliver(session, row, at)
             except SQLAlchemyError:
+                STORAGE.labels("notification_database").inc()
                 row.failure = "delivery_storage_failure"
                 row.available_at = at + timedelta(seconds=2**row.attempts)
                 if row.attempts >= MAX_ATTEMPTS:
                     row.status = "failed"
-        return len(rows)
+        outcomes = Counter(row.status for row in rows)
+    for status, total in outcomes.items():
+        DELIVERY.labels(status).inc(total)
+    return sum(outcomes.values())
 
 
 def inbox(

@@ -16,6 +16,8 @@ from test_policies_integration import Actors, approve, create, decision, draft
 from test_publication_integration import pick
 from test_rule_integration import key
 from test_schedule_integration import route
+from test_solver_jobs_integration import enqueue
+from test_workbook_integration import upload
 
 from schedora.academics.schedule_contract import Snapshot
 from schedora.academics.seed import START, demo_id, seed_academics
@@ -42,7 +44,8 @@ def main() -> None:
         }
     )
     database = Database(config.connection_url())
-    tenant = seed_academics(database, "demo-browser-" + uuid4().hex[:12])
+    code = os.environ.get("SCHEDORA_BROWSER_UNIVERSITY_CODE", "demo-browser-" + uuid4().hex[:12])
+    tenant = seed_academics(database, code)
     password = secrets.token_urlsafe(27)
     test_hash = hash_password(password)
     mailbox = Mailbox()
@@ -86,6 +89,19 @@ def main() -> None:
             return client, email
 
         owner, owner_email = actor("university_admin")
+        operational_drill = os.environ.get("SCHEDORA_OPERATIONS_DRILL") == "1"
+        workbook_report = None
+        if operational_drill:
+            admin_root = root(tenant)
+            workbook_report = upload(owner, admin_root, "professors", [["DEMO-P002", "=1+1"]])[
+                "report_id"
+            ]
+            preview = upload(owner, admin_root, "professors", [["DEMO-P002", "Synthetic import"]])
+            applied = owner.post(
+                f"{admin_root}/bulk/confirm",
+                json={"preview_id": preview["preview_id"], "commands": preview["commands"]},
+            )
+            assert applied.status_code == 200 and applied.json()["applied"] == 1
         reviewer, _ = actor("university_admin")
         president, _ = actor("president")
         publisher, _ = actor("publisher")
@@ -165,6 +181,11 @@ def main() -> None:
             },
         )
         assert published.status_code == 201, published.text
+        worker_job = (
+            enqueue(actors, "operations-drill", captured.json()["id"])
+            if operational_drill
+            else None
+        )
         print(
             json.dumps(
                 {
@@ -177,6 +198,8 @@ def main() -> None:
                     "studentEmail": student_email,
                     "password": password,
                     "courseTitle": title,
+                    "workbookReport": workbook_report,
+                    "workerJob": worker_job,
                 }
             )
         )

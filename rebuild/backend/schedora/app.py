@@ -8,7 +8,6 @@ from alembic.script import ScriptDirectory
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException
 
@@ -20,6 +19,7 @@ from schedora.config import Settings, load_settings
 from schedora.database import Database
 from schedora.identity.auth import Auth, IdentityError
 from schedora.identity.mail import ConfiguredMailer, Mailer
+from schedora.metrics import REQUEST, metrics_router
 from schedora.observability import configure_logging
 
 
@@ -37,25 +37,24 @@ def create_app(settings: Settings | None = None, *, mailer: Mailer | None = None
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         try:
             if configuration.environment == "production":
-                with database.engine.connect() as connection:
-                    privileged = connection.scalar(
-                        text(
-                            "SELECT rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb "
-                            "OR pg_has_role(current_user, c.relowner, 'MEMBER') "
-                            "FROM pg_roles JOIN pg_class c "
-                            "ON c.oid = 'public.auth_accounts'::regclass "
-                            "WHERE rolname = current_user"
-                        )
-                    )
-                    if privileged is not False:
-                        raise RuntimeError("API requires a restricted database role")
+                database.require_restricted()
             logger.info("application_started")
             yield
         finally:
             database.close()
             logger.info("application_stopped")
 
-    app = FastAPI(title="Schedora", version="0.1.0", lifespan=lifespan)
+    docs = configuration.environment != "production"
+    app = FastAPI(
+        title="Schedora",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
+    )
+    if configuration.metrics_token is not None:
+        app.include_router(metrics_router(database, configuration.metrics_token.get_secret_value()))
     app.include_router(health_router(database, head), prefix="/api/v1")
     app.include_router(
         identity_router(Auth(database, configuration, mailer or ConfiguredMailer(configuration))),
@@ -95,14 +94,31 @@ def create_app(settings: Settings | None = None, *, mailer: Mailer | None = None
         response.headers["X-Request-ID"] = request_id
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
+        route = getattr(request.scope.get("route"), "path", "unmatched")
+        elapsed = perf_counter() - started
+        method = (
+            request.method
+            if request.method
+            in {
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE",
+                "HEAD",
+                "OPTIONS",
+            }
+            else "OTHER"
+        )
+        REQUEST.labels(method, route, f"{response.status_code // 100}xx").observe(elapsed)
         logger.info(
             "request_completed",
             extra={
                 "request_id": request_id,
-                "method": request.method,
-                "route": getattr(request.scope.get("route"), "path", "unmatched"),
+                "method": method,
+                "route": route,
                 "status": response.status_code,
-                "duration_ms": round((perf_counter() - started) * 1000, 2),
+                "duration_ms": round(elapsed * 1000, 2),
             },
         )
         return response

@@ -97,6 +97,7 @@ def provision_runtime(database: Database, settings: Settings) -> None:
             "GRANT SELECT, INSERT ON correction_evidence, course_merge_proposals, "
             "course_merge_decisions, applied_section_merges TO {}",
             "GRANT EXECUTE ON FUNCTION solver_tenant_ids() TO {}",
+            "GRANT EXECUTE ON FUNCTION ops_metrics() TO {}",
             "GRANT SELECT, INSERT, UPDATE ON academic_bulk_previews TO {}",
             "GRANT SELECT, INSERT, DELETE ON academic_workbook_reports TO {}",
             "GRANT INSERT, UPDATE ON teaching_occurrences TO {}",

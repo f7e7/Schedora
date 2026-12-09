@@ -1,5 +1,6 @@
 import json
 import logging
+from pathlib import Path
 from uuid import UUID, uuid4
 
 import pytest
@@ -8,7 +9,7 @@ from pydantic import SecretStr, ValidationError
 from sqlalchemy.exc import OperationalError
 
 from schedora.app import create_app
-from schedora.config import Settings
+from schedora.config import Settings, load_settings
 from schedora.database import Database
 from schedora.observability import JsonFormatter
 
@@ -39,10 +40,36 @@ def test_liveness_and_correlated_problem(settings: Settings) -> None:
         assert method.headers["Allow"] == "GET"
 
 
+def test_metrics_authentication_and_labels(settings: Settings) -> None:
+    secret = "synthetic-only-" * 4
+    settings.metrics_token = SecretStr(secret)
+    with TestClient(create_app(settings)) as client:
+        client.get("/api/v1/private-synthetic-identifier")
+        assert client.get("/internal/metrics").status_code == 404
+        metrics = client.get("/internal/metrics", headers={"Authorization": f"Bearer {secret}"})
+    assert metrics.status_code == 200
+    assert "schedora_http_request_seconds" in metrics.text
+    assert "private-synthetic-identifier" not in metrics.text
+    assert secret not in metrics.text
+
+
+def test_secret_files_reject_ambiguous_values(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "database-url"
+    source.write_text("postgresql+psycopg://test@localhost/foundation\n", encoding="utf-8")
+    monkeypatch.delenv("SCHEDORA_DATABASE_URL", raising=False)
+    monkeypatch.setenv("SCHEDORA_DATABASE_URL_FILE", str(source))
+    assert load_settings().connection_url().database == "foundation"
+    monkeypatch.setenv("SCHEDORA_DATABASE_URL", "ambiguous")
+    with pytest.raises(ValueError, match="mutually exclusive"):
+        load_settings()
+
+
 @pytest.mark.parametrize(
     ("revision", "status", "database"),
     [
-        ("20261208_18", 200, "ready"),
+        ("20261209_19", 200, "ready"),
         (None, 503, "migration_required"),
         ("outdated", 503, "migration_required"),
     ],

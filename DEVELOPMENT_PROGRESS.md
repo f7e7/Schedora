@@ -1,5 +1,14 @@
 # Schedora development progress
 
+## Rebuild Phase 22 — Production operations, backup, restore and monitoring
+
+- **Scope** — G62, G65, G66, G67 and G76. Added SaaS and fixed-university profiles, verified PostgreSQL TLS, separate migration and runtime credentials, HTTPS ingress, encrypted snapshot tooling, Prometheus and Grafana, and auditable expiry.
+- **Modules** — Production Compose and monitoring overlays, recovery CLI and isolated drill, backend settings and metrics, and migration `20261209_19` for aggregate metrics and restricted retention history. See the [operations runbook](docs/rebuild/production-operations.md).
+- **Verification** — All 120 Pytest cases passed, including 46 PostgreSQL integrations. Ruff, mypy, Prettier, ESLint, TypeScript, seven Vitest cases, the Vite build and migration drift checks passed. Both production profiles imported workbook data, completed the academic approval/publication journey, produced equivalent student timetable rows and returned `FEASIBLE` from the durable worker. The private Prometheus targets reached a successful scrape. The edge rejected public metric requests.
+- **Recovery and privacy acceptance** — The encrypted backup took 0.367 s. The restore command took 1.729 s. Clean cluster setup through authorized application verification took 26.828 s. The deliberate data-loss window was 4.169 s from the exported PostgreSQL snapshot to the synthetic incident marker. The drill rejected a damaged archive, preserved restricted function grants and restored academic, identity grants, snapshot, schedule, solver, approval and publication rows. The restored workbook error sheet XML matched the source export. The fixture contained no identity audit events. Retention tests verified an authorized batch, rejection of runtime access, immutable audit records and preservation of records still in use.
+- **Institutional decisions** — The institution still owns RPO/RTO, backup frequency and custody, legal holds and retention durations, alert escalation, and the witnessed production pilot. The synthetic environment establishes observed behavior at its own workload.
+- **Git** — Find the commit with `git log -1 --format=%H --grep="^feat(phase-22): implement production operations and recovery$"`. Compare that hash with `git ls-remote origin refs/heads/codex/schedora-rebuild`.
+
 ## Rebuild Phase 21 — Persian accessibility, localization and responsive UX
 
 - **Status and scope** — Closes G61 and G69–G72 for current implemented flows. Persian locale, civil calendar display, geographic instant formatting and accessible report presentation reuse canonical academic values.

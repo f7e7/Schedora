@@ -1,0 +1,9 @@
+services:
+  api:
+    environment:
+      SCHEDORA_DEPLOYMENT_MODE: on_premise
+      SCHEDORA_UNIVERSITY_ID: ${SCHEDORA_UNIVERSITY_ID:?Set the fixed institution UUID}
+  solver-worker:
+    environment:
+      SCHEDORA_DEPLOYMENT_MODE: on_premise
+      SCHEDORA_UNIVERSITY_ID: ${SCHEDORA_UNIVERSITY_ID:?Set the fixed institution UUID}

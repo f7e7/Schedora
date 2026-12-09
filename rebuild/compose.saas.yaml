@@ -1,0 +1,7 @@
+services:
+  api:
+    environment:
+      SCHEDORA_DEPLOYMENT_MODE: saas
+  solver-worker:
+    environment:
+      SCHEDORA_DEPLOYMENT_MODE: saas

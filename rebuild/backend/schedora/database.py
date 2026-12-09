@@ -47,3 +47,16 @@ class Database:
 
     def close(self) -> None:
         self.engine.dispose()
+
+    def require_restricted(self) -> None:
+        with self.engine.connect() as connection:
+            privileged = connection.scalar(
+                text(
+                    "SELECT rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb "
+                    "OR pg_has_role(current_user, c.relowner, 'MEMBER') "
+                    "FROM pg_roles JOIN pg_class c ON c.oid = 'public.auth_accounts'::regclass "
+                    "WHERE rolname = current_user"
+                )
+            )
+        if privileged is not False:
+            raise RuntimeError("The application requires a restricted database role")

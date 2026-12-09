@@ -1,0 +1,217 @@
+{
+  "uid": "schedora-operations",
+  "title": "Schedora operations",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Database response",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "schedora-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "schedora_database_scrape_up"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "API latency p95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "schedora-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95,sum by (le)(rate(schedora_http_request_seconds_bucket[5m])))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "API errors",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "schedora-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(schedora_http_request_seconds_count{status_class=~\"[45]xx\"}[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Jobs",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "schedora-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "schedora_jobs"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Solver duration",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "schedora-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome)(rate(schedora_solver_seconds_sum[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Worker recovery",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "schedora-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "schedora_worker_recoveries_total"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Notification outcome",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "schedora-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "schedora_notification_attempts_total"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Storage failures",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "schedora-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "schedora_storage_failures_total"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Recovery last success",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "schedora-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "schedora_recovery_last_success"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Recovery duration",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "schedora-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "schedora_recovery_last_duration_seconds"
+        }
+      ]
+    }
+  ]
+}

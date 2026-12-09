@@ -30,6 +30,7 @@ from schedora.identity.access import UNIVERSITY_SCOPE, Access
 from schedora.identity.auth import Principal
 from schedora.identity.models import Account
 from schedora.identity.policy import Permission
+from schedora.metrics import RECOVERY
 
 LEASE_SECONDS = 15
 
@@ -385,6 +386,7 @@ class SolverJobs:
             if job is None:
                 return None
             if job.state == "running":
+                RECOVERY.labels("lease_expired").inc()
                 self._attempt_done(session, job, timestamp, "lease_expired")
                 self._event(
                     session,
