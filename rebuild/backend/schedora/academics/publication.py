@@ -155,7 +155,8 @@ class Publications:
     ) -> dict[str, object]:
         self.access._mode(tenant)
         with self.access.db.tenant_transaction(tenant) as session:
-            self.access._with_university_lock(session, tenant)
+            if not preview:
+                self.access._with_university_lock(session, tenant)
             self.schedule._authorize(session, principal, tenant, Permission.PUBLISH)
             previous = active(session, tenant, term)
             if (previous.id if previous else None) != command.expected_active_id:

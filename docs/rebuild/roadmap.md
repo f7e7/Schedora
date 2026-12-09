@@ -25,10 +25,10 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 | 22 | [Production deployment, monitoring and recovery](production-operations.md). G62, G66 and G67 verified with two Compose profiles and a clean restore. Technical G65 and G76 evidence complete for the synthetic environment. | — |
 | 23 | Verify security across all data surfaces, approved workload and recovery metrics, least privilege and privacy controls. Add targeted multi-campus SaaS fixture on existing models. Include all Phase 25 workflows in the final test pass. | G01, G63, G68, G76 |
 | 24 | Verify institution-approved recovery targets and complete the witnessed production pilot. Requires Phase 25 and final Phase 23 release evidence. | G65, G74 |
-| 25 | Ship real backend-backed role dashboards and verify cross-role responsive and accessible journeys. Execute after Phase 21 and before the Phase 23 final gate and Phase 24 pilot. | G54, G72 |
+| 25 | [Role dashboards](dashboards.md) for all eleven roles. G54 and dashboard G72 verified against real APIs with scoped PostgreSQL fixtures and three browser widths. | — |
 
 **Delivery order after Phase 08A** — 08 through 21, then Phase 25 before the final Phase 23 quality gate and the Phase 24 pilot. Phase 22 can proceed after its feature dependencies are available. Phase 25 is an additional dashboard delivery phase with an explicit position before release.
 
 Use synthetic fixtures to prove edge cases and objective priority. Use PostgreSQL integration tests for permission boundaries, transactional behavior and historical evidence, and Playwright for real authorized Persian journeys. Keep mocked UI tests for deterministic error states and use live-backed checks for acceptance. Record observed outcomes and unresolved decisions in development progress.
 
-**Next phase** · Phase 25, authorized role dashboards, before the final Phase 23 quality gate.
+**Next phase** · Phase 23 release verification. Phase 24 follows when its prerequisites are satisfied.

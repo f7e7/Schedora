@@ -1,5 +1,13 @@
 # Schedora development progress
 
+## Rebuild Phase 25 — Real backend-backed role dashboards
+
+- **Scope** — G54 and the dashboard portion of G72. The Persian RTL dashboard supports eleven roles with live PostgreSQL projections, session-derived identity, effective grant filtering, scope and term selectors, source revision metadata and independently authorized workflow links.
+- **Modules** — Dashboard projection and discovery, dedicated React dashboard and Persian availability form, expiry-aware identity and recipients, and Alembic migration `20261209_20`. See the [API and dashboard specification](docs/rebuild/dashboards.md).
+- **Evidence** — The main Pytest run passed 131 cases. The final targeted dashboard and foundation run passed 24, including the timed invitation and multi-role case. The live fixture verified persisted metric changes for ten university roles. The platform test verified that provisioning changes onboarding counts and that platform authority grants no academic access.
+- **Acceptance and limits** — Playwright passed 59 cases, including all 33 live role and viewport combinations and the live availability mutation. That mutation runs once with a separate synthetic tenant. Each live role and viewport check reported zero axe violations. Seven Vitest cases, Ruff, mypy, Prettier, ESLint, TypeScript, Vite build and migration drift checks passed. Global solver and presidential evidence remain university-scoped. Manual assistive-technology trials, representative load testing and institutional pilot validation remain open.
+- **Git** — Find the commit with `git log -1 --format=%H --grep="^feat(phase-25): implement role-based dashboards$"`. Compare that hash with `git ls-remote origin refs/heads/codex/schedora-rebuild`.
+
 ## Rebuild Phase 22 — Production operations, backup, restore and monitoring
 
 - **Scope** — G62, G65, G66, G67 and G76. Added SaaS and fixed-university profiles, verified PostgreSQL TLS, separate migration and runtime credentials, HTTPS ingress, encrypted snapshot tooling, Prometheus and Grafana, and auditable expiry.

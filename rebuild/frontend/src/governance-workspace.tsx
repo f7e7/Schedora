@@ -207,7 +207,12 @@ export default function GovernanceWorkspace() {
   const [round, setRound] = useState(query.get("round") ?? "");
   const [dept, setDept] = useState(query.get("department") ?? "");
   const [snapshot, setSnapshot] = useState("");
-  const [mode, setMode] = useState<Mode>("department");
+  const dashboardMode = query.get("mode");
+  const [mode, setMode] = useState<Mode>(
+    dashboardMode === "president" || dashboardMode === "global"
+      ? dashboardMode
+      : "department",
+  );
   const [view, setView] = useState<Department>();
   const [composite, setComposite] = useState<Composite>();
   const [inbox, setInbox] = useState<Submission[]>([]);

@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
 from pytest import MonkeyPatch
+from sqlalchemy import select
 from test_governance_integration import fixture_options, second_department
 from test_identity_integration import Mailbox
 from test_management_integration import root
@@ -49,30 +50,40 @@ def main() -> None:
     password = secrets.token_urlsafe(27)
     test_hash = hash_password(password)
     mailbox = Mailbox()
+    dashboard_fixture = os.environ.get("SCHEDORA_SEED_DASHBOARDS") == "1"
+    dashboard_accounts: dict[str, str] = {}
+    dashboard_clients: dict[str, TestClient] = {}
     with ExitStack() as stack, MonkeyPatch.context() as monkeypatch:
         stack.callback(database.close)
 
         def actor(role: str, department: str | None = None) -> tuple[TestClient, str]:
             email = f"synthetic-{uuid4().hex}@example.test"
             with database.tenant_transaction(tenant) as tx:
-                account = Account(email=email, password_hash=test_hash)
+                account = Account(
+                    email=email, password_hash=test_hash, platform_admin=role == "platform_admin"
+                )
                 tx.add(account)
                 tx.flush()
                 member = Membership(
                     tenant_id=tenant,
                     account_id=account.id,
                     student_id=demo_id(tenant, "student") if role == "student" else None,
+                    professor_id=demo_id(tenant, "professor") if role == "professor" else None,
                 )
                 tx.add(member)
                 tx.flush()
-                tx.add(
-                    RoleGrant(
-                        tenant_id=tenant,
-                        membership_id=member.id,
-                        role=role,
-                        department_id=UUID(department) if department else None,
+                if role != "platform_admin":
+                    tx.add(
+                        RoleGrant(
+                            tenant_id=tenant,
+                            membership_id=member.id,
+                            role=role,
+                            faculty_id=demo_id(tenant, "faculty")
+                            if role == "faculty_manager"
+                            else None,
+                            department_id=UUID(department) if department else None,
+                        )
                     )
-                )
             client = stack.enter_context(
                 TestClient(
                     create_app(settings, mailer=mailbox),
@@ -86,6 +97,8 @@ def main() -> None:
             )
             assert signed_in.status_code == 200
             client.headers["X-CSRF-Token"] = signed_in.json()["csrf_token"]
+            if dashboard_fixture:
+                dashboard_clients.setdefault(role, client)
             return client, email
 
         owner, owner_email = actor("university_admin")
@@ -103,12 +116,54 @@ def main() -> None:
             )
             assert applied.status_code == 200 and applied.json()["applied"] == 1
         reviewer, _ = actor("university_admin")
-        president, _ = actor("president")
-        publisher, _ = actor("publisher")
+        president, president_email = actor("president")
+        publisher, publisher_email = actor("publisher")
         _, student_email = actor("student")
         department_a = str(demo_id(tenant, "department"))
-        manager, _ = actor("department_manager", department_a)
+        manager, manager_email = actor("department_manager", department_a)
+        if dashboard_fixture:
+            dashboard_accounts.update(
+                university_admin=owner_email,
+                president=president_email,
+                publisher=publisher_email,
+                student=student_email,
+                department_manager=manager_email,
+            )
+            for role in (
+                "platform_admin",
+                "education_manager",
+                "faculty_manager",
+                "scheduling_operator",
+                "professor",
+                "auditor",
+            ):
+                _, dashboard_accounts[role] = actor(role)
         actors = Actors(tenant, owner, reviewer, manager, owner, mailbox)
+        indicators = {
+            "university_admin": "authorized_users",
+            "education_manager": "effective_policies",
+            "faculty_manager": "published_meetings",
+            "department_manager": "alternatives",
+            "scheduling_operator": "jobs",
+            "professor": "published_meetings",
+            "student": "published_meetings",
+            "auditor": "publications",
+            "president": "proposals",
+            "publisher": "publications",
+        }
+
+        def dashboard_values() -> dict[str, int]:
+            values = {}
+            for role, metric in indicators.items():
+                view = dashboard_clients[role].get(
+                    f"/api/v1/universities/{tenant}/dashboards/{role}",
+                    params={"semester_id": key(actors, "semester")},
+                )
+                assert view.status_code == 200, view.text
+                values[role] = view.json()["metrics"][metric]
+            return values
+
+        initial_metrics = dashboard_values() if dashboard_fixture else {}
         department_b, component_a, component_b = second_department(actors, monkeypatch)
         second_manager, _ = actor("department_manager", department_b)
         title = "آزمایشگاه ABC-123 دانشگاه"
@@ -165,8 +220,8 @@ def main() -> None:
                     "allow_publication": True,
                     "allow_amendments": True,
                     "allow_negotiable_conflicts": False,
-                    "notify_affected_students": False,
-                    "notify_affected_instructors": False,
+                    "notify_affected_students": dashboard_fixture,
+                    "notify_affected_instructors": dashboard_fixture,
                 },
             ),
         )
@@ -181,6 +236,30 @@ def main() -> None:
             },
         )
         assert published.status_code == 201, published.text
+        final_metrics = dashboard_values() if dashboard_fixture else {}
+        assert all(final_metrics[role] > count for role, count in initial_metrics.items())
+        availability_tenant = None
+        if dashboard_fixture:
+            availability_tenant = seed_academics(database, "demo-availability-" + uuid4().hex[:12])
+            with database.tenant_transaction(availability_tenant) as tx:
+                professor_account = tx.scalar(
+                    select(Account.id).where(Account.email == dashboard_accounts["professor"])
+                )
+                assert professor_account is not None
+                availability_member = Membership(
+                    tenant_id=availability_tenant,
+                    account_id=professor_account,
+                    professor_id=demo_id(availability_tenant, "professor"),
+                )
+                tx.add(availability_member)
+                tx.flush()
+                tx.add(
+                    RoleGrant(
+                        tenant_id=availability_tenant,
+                        membership_id=availability_member.id,
+                        role="professor",
+                    )
+                )
         worker_job = (
             enqueue(actors, "operations-drill", captured.json()["id"])
             if operational_drill
@@ -200,6 +279,17 @@ def main() -> None:
                     "courseTitle": title,
                     "workbookReport": workbook_report,
                     "workerJob": worker_job,
+                    "dashboardAccounts": dashboard_accounts,
+                    "dashboardInitialMetrics": initial_metrics,
+                    "dashboardFinalMetrics": final_metrics,
+                    "availabilityUniversity": str(availability_tenant)
+                    if availability_tenant
+                    else None,
+                    "availabilitySemester": str(demo_id(availability_tenant, "semester"))
+                    if availability_tenant
+                    else None,
+                    "department": department_a,
+                    "otherDepartment": department_b,
                 }
             )
         )

@@ -1,10 +1,12 @@
 import hmac
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
+from schedora.academics.dashboards import Dashboards
 from schedora.academics.institutional_policies import InstitutionalPolicies
 from schedora.academics.management import AcademicManagement
 from schedora.academics.schedule_service import ScheduleService
@@ -64,6 +66,7 @@ class InvitationBody(IdentityInput):
     department_id: UUID | None = None
     professor_id: UUID | None = None
     student_id: UUID | None = None
+    grant_expires_at: datetime | None = None
 
 
 def grant_payload(grant: RoleGrant) -> dict[str, object]:
@@ -74,12 +77,14 @@ def grant_payload(grant: RoleGrant) -> dict[str, object]:
         "campus_id": grant.campus_id,
         "faculty_id": grant.faculty_id,
         "department_id": grant.department_id,
+        "expires_at": grant.expires_at,
     }
 
 
 def identity_router(auth: Auth) -> APIRouter:
     router = APIRouter(tags=["identity"])
     access = Access(auth)
+    dashboards = Dashboards(access)
     secure = auth.settings.secure_cookies
     cookie = "__Host-schedora" if secure else "schedora"
     tenant = "/universities/{university_id}"
@@ -170,6 +175,23 @@ def identity_router(auth: Auth) -> APIRouter:
     ) -> dict[str, UUID]:
         return {"id": access.provision(principal, body.code, body.name)}
 
+    @router.get("/dashboards")
+    def dashboard_index(principal: Annotated[Principal, Depends(current)]) -> dict[str, object]:
+        return dashboards.index(principal)
+
+    @router.get(tenant + "/dashboards/{role}")
+    def dashboard_view(
+        university_id: UUID,
+        role: Role,
+        principal: Annotated[Principal, Depends(current)],
+        semester_id: UUID | None = None,
+        faculty_id: UUID | None = None,
+        department_id: UUID | None = None,
+    ) -> dict[str, object]:
+        return dashboards.view(
+            principal, university_id, role, semester_id, faculty_id, department_id
+        )
+
     @router.post(tenant + "/invitations", status_code=202)
     def invite(
         university_id: UUID,
@@ -186,6 +208,7 @@ def identity_router(auth: Auth) -> APIRouter:
                 Scope(body.campus_id, body.faculty_id, body.department_id),
                 body.professor_id,
                 body.student_id,
+                body.grant_expires_at,
             ),
         )
 

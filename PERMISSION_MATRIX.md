@@ -97,3 +97,9 @@ The explicit publisher grant permits readiness, activation and aggregate notific
 ## Greenfield Phase 20
 
 Student and professor reports derive the subject from the authenticated membership. The active publication is the only selectable personal revision. Staff report scope applies before placement rows and aggregate values are built. University administrators and education managers have staff export authority. University-wide scope is required for history, full score and solver-job summaries. An integration credential delegates selected academic actions from one live university administrator or department manager grant. The API checks both the credential and its live owner grant. [Reports and integration access](docs/rebuild/reports-and-integrations.md)
+
+## Greenfield Phase 25
+
+Dashboard discovery uses authenticated, active memberships and effective role grants. Role dashboards intersect requested filters with grants for the selected role. A platform grant alone provides university onboarding metadata and operational reachability. Academic projections require a distinct university role. Personal views derive the subject from membership. Auditor dashboards have no write links. Scope-limited auditors receive eligible local evidence and selections. Global solver and presidential evidence require the existing university-wide grant.
+
+An authorized invitation may specify `grant_expires_at` as a future instant. Access to dashboards, linked actions, integration ownership and publication notifications checks the effective grant on every request. An accepted invitation records its expiry on the role grant. Omitted deadlines retain the existing open-ended grant behavior. See the [dashboard API contract](docs/rebuild/dashboards.md#api-contract).

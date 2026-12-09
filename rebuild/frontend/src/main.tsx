@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 
 import App from "./App";
 import Admin from "./admin";
+import Dashboard from "./dashboard";
 import DiagnosisPage from "./diagnosis";
 import PartialPlanning from "./partial-planning";
 import GovernanceWorkspace from "./governance-workspace";
@@ -18,6 +19,7 @@ if (!root) throw new Error("Missing application root");
 localizeNativeValidation();
 
 const pages: Record<string, React.ReactNode> = {
+  "/dashboard": <Dashboard />,
   "/admin": <Admin />,
   "/scheduling/diagnosis": <DiagnosisPage />,
   "/scheduling/partial-planning": <PartialPlanning />,

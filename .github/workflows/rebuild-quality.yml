@@ -60,7 +60,8 @@ jobs:
           fixture="$(mktemp)"
           trap 'rm -f "$fixture"' EXIT
           docker compose --env-file ../.env.example -f ../compose.yaml run --rm --no-deps \
-            -e SCHEDORA_SEED_BROWSER=1 migrate python tests/browser_fixture.py > "$fixture"
+            -e SCHEDORA_SEED_BROWSER=1 -e SCHEDORA_SEED_DASHBOARDS=1 \
+            migrate python tests/browser_fixture.py > "$fixture"
           SCHEDORA_BROWSER_FIXTURE="$fixture" npm run test:e2e
       - name: Stack logs
         if: failure()

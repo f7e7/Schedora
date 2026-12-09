@@ -12,7 +12,7 @@ from schedora.academics.policy_contract import PublicationPayload
 from schedora.academics.publication_models import Notification, Publication
 from schedora.academics.schedule_contract import Snapshot
 from schedora.academics.solver_jobs import now
-from schedora.identity.access import UNIVERSITY_SCOPE, Access
+from schedora.identity.access import UNIVERSITY_SCOPE, Access, unexpired_grant
 from schedora.identity.auth import IdentityError, Principal
 from schedora.identity.models import Account, Membership, RoleGrant
 from schedora.identity.policy import Permission, Role
@@ -54,6 +54,7 @@ def role_present(tenant: UUID, role: Role) -> Exists:
             RoleGrant.membership_id == Membership.id,
             RoleGrant.role == role.value,
             RoleGrant.archived_at.is_(None),
+            unexpired_grant(),
             RoleGrant.campus_id.is_(None),
             RoleGrant.faculty_id.is_(None),
             RoleGrant.department_id.is_(None),

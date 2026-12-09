@@ -11,7 +11,7 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     {
       name: "tablet",
-      testMatch: /live-persian\.spec\.ts/,
+      testMatch: /(?:live-persian|live-dashboards)\.spec\.ts/,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 820, height: 1180 },

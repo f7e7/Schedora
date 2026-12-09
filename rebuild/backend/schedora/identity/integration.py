@@ -13,7 +13,7 @@ from schedora.academics.catalog import Department
 from schedora.academics.management import SCOPED_CATALOGS, AcademicManagement
 from schedora.academics.solver_jobs import now
 from schedora.academics.validation import CATALOGS, Action, Command, InputError
-from schedora.identity.access import UNIVERSITY_SCOPE
+from schedora.identity.access import UNIVERSITY_SCOPE, unexpired_grant
 from schedora.identity.auth import Principal, digest
 from schedora.identity.integration_models import IntegrationAccount, IntegrationOperation
 from schedora.identity.models import Account, Membership, RoleGrant
@@ -53,6 +53,7 @@ class Integrations:
                 Account.disabled_at.is_(None),
                 RoleGrant.id == grant_id,
                 RoleGrant.archived_at.is_(None),
+                unexpired_grant(),
             )
         )
         return session.scalar(

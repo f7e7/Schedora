@@ -43,6 +43,9 @@ export default function App() {
         <nav aria-label="راهبری اصلی">
           <ul className="navigation">
             <li>
+              <a href="/dashboard">داشبورد نقش‌ها</a>
+            </li>
+            <li>
               <a href="/admin">مدیریت داده‌ها</a>
             </li>
             <li>

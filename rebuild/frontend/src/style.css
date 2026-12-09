@@ -228,3 +228,50 @@ table {
   text-align: start;
   vertical-align: top;
 }
+.dashboard-filters,
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: end;
+  gap: 1rem;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.dashboard-filters label,
+.dashboard-fields div {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.dashboard-filters :is(input, select) {
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+
+.dashboard-block {
+  margin-block: 1.5rem;
+}
+
+.dashboard-grid li {
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+
+.dashboard-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.dashboard-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dashboard {
+  max-inline-size: 80rem;
+  margin-inline: auto;
+}

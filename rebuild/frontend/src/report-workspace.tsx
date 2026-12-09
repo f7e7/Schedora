@@ -178,7 +178,16 @@ export default function ReportWorkspace() {
   const query = new URLSearchParams(location.search);
   const [university, setUniversity] = useState(query.get("university") ?? "");
   const [semester, setSemester] = useState(query.get("semester") ?? "");
-  const [kind, setKind] = useState<Kind>("student");
+  const dashboardRole = query.get("role");
+  const [kind, setKind] = useState<Kind>(
+    dashboardRole === "professor"
+      ? "instructor"
+      : dashboardRole === "faculty_manager"
+        ? "faculty"
+        : dashboardRole === "department_manager"
+          ? "department"
+          : "student",
+  );
   const [target, setTarget] = useState("");
   const [versions, setVersions] = useState<Version[]>();
   const [revision, setRevision] = useState("");

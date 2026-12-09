@@ -45,6 +45,10 @@ The [CP-SAT jobs API](cp-sat-jobs.md#api) dispatches frozen snapshots to a separ
 
 [Lexicographic requests](optimization.md) reuse that queue. They pin each proved priority with equality and persist distinct validated alternatives and their normalized quality evidence. An interrupted higher tier prevents optimizing later tiers.
 
+### Shipped dashboard and timed grant contracts
+
+The [dashboard API](dashboards.md#api-contract) exposes authenticated role discovery and role-scoped term projections under `/api/v1`. Its freshness fields identify the read time and applicable source revisions. Dashboard workflow links resolve to independently authorized endpoints. Invitations accept an optional `grant_expires_at` field. Expiry is stored on the accepted grant and evaluated on every applicable authorization path.
+
 ### Phase 08A planned contract details
 
 Paths are relative to the university scope. All state changes require current effective grant, revision where applicable and audit or evidence persistence.

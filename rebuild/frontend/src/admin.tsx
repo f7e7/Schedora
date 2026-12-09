@@ -318,7 +318,15 @@ export default function Admin() {
         <section>
           <form onSubmit={load}>
             <label>
-              شناسه دانشگاه <input name="university" dir="ltr" required />
+              شناسه دانشگاه{" "}
+              <input
+                name="university"
+                dir="ltr"
+                required
+                defaultValue={
+                  new URLSearchParams(location.search).get("university") ?? ""
+                }
+              />
             </label>
             <label>
               رایانامه{" "}

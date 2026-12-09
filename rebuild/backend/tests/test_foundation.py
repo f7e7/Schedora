@@ -69,7 +69,7 @@ def test_secret_files_reject_ambiguous_values(
 @pytest.mark.parametrize(
     ("revision", "status", "database"),
     [
-        ("20261209_19", 200, "ready"),
+        ("20261209_20", 200, "ready"),
         (None, 503, "migration_required"),
         ("outdated", 503, "migration_required"),
     ],

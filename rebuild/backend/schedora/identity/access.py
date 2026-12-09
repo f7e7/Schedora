@@ -3,8 +3,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 from schedora.academics.catalog import (
     Campus,
@@ -37,6 +38,11 @@ class Invite:
     scope: Scope
     professor_id: UUID | None = None
     student_id: UUID | None = None
+    grant_expires_at: datetime | None = None
+
+
+def unexpired_grant() -> ColumnElement[bool]:
+    return or_(RoleGrant.expires_at.is_(None), RoleGrant.expires_at > func.now())
 
 
 def grant_scope(grant: RoleGrant | Invitation) -> Scope:
@@ -73,6 +79,7 @@ class Access:
                     RoleGrant.tenant_id == member.tenant_id,
                     RoleGrant.membership_id == member.id,
                     RoleGrant.archived_at.is_(None),
+                    unexpired_grant(),
                     or_(
                         RoleGrant.campus_id.is_(None),
                         select(Campus.id)
@@ -159,6 +166,10 @@ class Access:
         ):
             raise IdentityError(422, "invalid_grant_scope")
         token = secrets.token_urlsafe(32)
+        if request.grant_expires_at is not None and (
+            request.grant_expires_at.tzinfo is None or request.grant_expires_at <= datetime.now(UTC)
+        ):
+            raise IdentityError(422, "invalid_grant_expiry")
         with self.db.tenant_transaction(tenant) as session:
             self._with_university_lock(session, tenant)
             self._require_manager(session, tenant, principal.account_id, role)
@@ -180,6 +191,7 @@ class Access:
                 token_hash=digest(token),
                 email=email,
                 expires_at=datetime.now(UTC) + timedelta(days=2),
+                grant_expires_at=request.grant_expires_at,
                 role=role.value,
                 campus_id=scope.campus_id,
                 faculty_id=scope.faculty_id,
@@ -216,6 +228,8 @@ class Access:
             )
             now = datetime.now(UTC)
             if invite is None or invite.used_at or invite.expires_at <= now:
+                raise IdentityError(400, "invalid_code")
+            if invite.grant_expires_at is not None and invite.grant_expires_at <= now:
                 raise IdentityError(400, "invalid_code")
             self._require_manager(session, tenant, invite.inviter_id, Role(invite.role))
             account = session.scalar(
@@ -257,10 +271,12 @@ class Access:
                     campus_id=invite.campus_id,
                     faculty_id=invite.faculty_id,
                     department_id=invite.department_id,
+                    expires_at=invite.grant_expires_at,
                 )
                 session.add(grant)
             else:
                 grant.archived_at = None
+                grant.expires_at = invite.grant_expires_at
             invite.used_at = now
             session.flush()
             self._audit(session, tenant, account.id, "grant_accepted", grant.id)

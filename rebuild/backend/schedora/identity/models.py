@@ -118,6 +118,7 @@ class RoleGrant(TenantRecord):
     campus_id: Mapped[UUID | None]
     faculty_id: Mapped[UUID | None]
     department_id: Mapped[UUID | None]
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Invitation(TenantRecord):
@@ -137,6 +138,7 @@ class Invitation(TenantRecord):
     token_hash: Mapped[str] = mapped_column(String(64))
     email: Mapped[str] = mapped_column(String(254))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    grant_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     role: Mapped[str] = mapped_column(String(32))
     campus_id: Mapped[UUID | None]
