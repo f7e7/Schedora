@@ -1,5 +1,14 @@
 # Schedora development progress
 
+## Rebuild Phase 23 — Full product verification
+
+- **Outcome** — Verification executed. The technical release gate failed on residual critical findings in the PostgreSQL and recovery images. Phase 24 remains gated. See the [Persian technical verification report](docs/rebuild/phase-23-verification.md).
+- **Scope** — G01 and G63 passed. Restricted PostgreSQL confirmed same-code campuses in separate tenants, cross-tenant FK rejection and multi-university grants. Nine live negative requests for jobs, files, dashboards, revisions, exports, notifications and audit returned 404. The optimized worker result was linked through department selection and presidential review to an active publication and authorized report.
+- **Verification** — 133 Pytest, 59 Playwright and seven Vitest cases passed. Ruff, mypy, Prettier, ESLint, TypeScript, Vite build and schema checks passed. Both production profiles passed after the Caddy and monitoring upgrades. The clean recovery drill took 25.703 s through application verification. The observed synthetic data-loss window was 3.022 s.
+- **Measurements and limits** — Eight concurrent users completed 160 authorized dashboard reads, with p50/p95/p99 of 265/406/484 ms on the documented synthetic dataset. The worker completed an OPTIMAL run before and after restart, with nine proven tiers and two independently validated alternatives. These values are observations. Institutional recovery, workload, privacy and pilot decisions remain open.
+- **Security findings** — Trivy confirmed remaining CVE-2026-6653 and CVE-2025-68121 in PostgreSQL and recovery images. The updated Caddy and monitoring images had zero critical scanner findings. The technical verification of secret injection, transport, least privilege and retention passed in the disposable environment. Fix or establish applicability and verify remediation before release.
+- **Git** — Find the verification commit with `git log -1 --format=%H --grep="^test(phase-23): complete quality and security verification$"`. Compare its hash with `git ls-remote origin refs/heads/codex/schedora-rebuild`.
+
 ## Rebuild Phase 25 — Real backend-backed role dashboards
 
 - **Scope** — G54 and the dashboard portion of G72. The Persian RTL dashboard supports eleven roles with live PostgreSQL projections, session-derived identity, effective grant filtering, scope and term selectors, source revision metadata and independently authorized workflow links.

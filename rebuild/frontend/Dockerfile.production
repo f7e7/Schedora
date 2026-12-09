@@ -5,8 +5,8 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM caddy:2.11.2-alpine
-RUN setcap -r /usr/bin/caddy
+FROM caddy:2.11.9-alpine
+RUN apk upgrade --no-cache && setcap -r /usr/bin/caddy
 COPY --from=build /app/dist /srv
 COPY Caddyfile /etc/caddy/Caddyfile
 ENV XDG_DATA_HOME=/tmp/caddy-data XDG_CONFIG_HOME=/tmp/caddy-config

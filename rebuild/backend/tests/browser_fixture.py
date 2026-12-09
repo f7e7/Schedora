@@ -5,6 +5,7 @@ import os
 import secrets
 from contextlib import ExitStack
 from datetime import UTC, datetime, timedelta
+from time import monotonic, sleep
 from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
@@ -22,6 +23,7 @@ from test_workbook_integration import upload
 
 from schedora.academics.schedule_contract import Snapshot
 from schedora.academics.seed import START, demo_id, seed_academics
+from schedora.academics.solver_models import SchedulingAlternative
 from schedora.app import create_app
 from schedora.config import load_settings
 from schedora.database import Database
@@ -179,14 +181,51 @@ def main() -> None:
         captured = owner.post(base + "/snapshots")
         assert captured.status_code == 201, captured.text
         snapshot = Snapshot.model_validate(captured.json()["inputs"])
-        job, alternatives = fixture_options(
-            actors,
-            database,
-            UUID(captured.json()["id"]),
-            snapshot,
-            component_a,
-            component_b,
-        )
+        if os.environ.get("SCHEDORA_RELEASE_JOURNEY") == "1":
+            job = UUID(
+                enqueue(
+                    actors,
+                    "release-journey",
+                    captured.json()["id"],
+                    {
+                        "grid_minutes": 60,
+                        "time_limit_seconds": 25,
+                        "optimization": {"alternatives": 2, "minimum_difference": 1},
+                    },
+                )
+            )
+            deadline = monotonic() + 55
+            while monotonic() < deadline:
+                status = owner.get(f"{base}/jobs/{job}").json()
+                if status["state"] == "finished":
+                    assert status["result"]["outcome"] == "OPTIMAL", status["result"]["outcome"]
+                    assert len(status["alternatives"]) == 2
+                    assert all(item["match_score"] for item in status["alternatives"])
+                    with database.tenant_transaction(tenant) as tx:
+                        alternatives = list(
+                            tx.scalars(
+                                select(SchedulingAlternative)
+                                .where(
+                                    SchedulingAlternative.tenant_id == tenant,
+                                    SchedulingAlternative.job_id == job,
+                                )
+                                .order_by(SchedulingAlternative.rank)
+                            )
+                        )
+                        tx.expunge_all()
+                    break
+                sleep(0.25)
+            else:
+                raise TimeoutError("Release journey solver job did not finish")
+        else:
+            job, alternatives = fixture_options(
+                actors,
+                database,
+                UUID(captured.json()["id"]),
+                snapshot,
+                component_a,
+                component_b,
+            )
         governance = base + "/governance"
         assert owner.post(governance + "/rounds", json={"job_id": str(job)}).status_code == 201
         for member, department in ((manager, department_a), (second_manager, department_b)):
@@ -279,6 +318,7 @@ def main() -> None:
                     "courseTitle": title,
                     "workbookReport": workbook_report,
                     "workerJob": worker_job,
+                    "releaseJob": str(job),
                     "dashboardAccounts": dashboard_accounts,
                     "dashboardInitialMetrics": initial_metrics,
                     "dashboardFinalMetrics": final_metrics,

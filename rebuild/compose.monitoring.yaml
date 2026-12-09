@@ -1,6 +1,6 @@
 services:
   prometheus:
-    image: prom/prometheus:v3.5.0
+    image: prom/prometheus:v3.16.0
     secrets: [metrics_token]
     volumes:
       - ./ops/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
@@ -10,7 +10,7 @@ services:
     mem_limit: 512m
     restart: unless-stopped
   recovery-metrics:
-    image: prom/node-exporter:v1.9.1
+    image: prom/node-exporter:v1.13.1
     command: ["--collector.disable-defaults", "--collector.textfile", "--collector.textfile.directory=/metrics"]
     volumes:
       - ${SCHEDORA_RECOVERY_METRICS_DIR:?Set the recovery metrics directory}:/metrics:ro
@@ -18,7 +18,7 @@ services:
     mem_limit: 64m
     restart: unless-stopped
   grafana:
-    image: grafana/grafana:12.3.2
+    image: grafana/grafana:12.4.15
     environment:
       GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_password
       GF_USERS_ALLOW_SIGN_UP: "false"

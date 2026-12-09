@@ -23,7 +23,7 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 | 20 | [Personal portals, scoped reports, integration accounts and selected-revision exports](reports-and-integrations.md). G55 and G57–G60 implemented. G61 has all functional formats. Dashboard work can reuse the same projections. | — |
 | 21 | [Persian localization, RTL exports and accessibility](persian-accessibility.md). G61 and G69–G72 verified for implemented flows with real-API browser and export tests. | — |
 | 22 | [Production deployment, monitoring and recovery](production-operations.md). G62, G66 and G67 verified with two Compose profiles and a clean restore. Technical G65 and G76 evidence complete for the synthetic environment. | — |
-| 23 | Verify security across all data surfaces, approved workload and recovery metrics, least privilege and privacy controls. Add targeted multi-campus SaaS fixture on existing models. Include all Phase 25 workflows in the final test pass. | G01, G63, G68, G76 |
+| 23 | [Verification report](phase-23-verification.md). Product regression, SaaS campus isolation and synthetic recovery passed. The technical release gate failed on unresolved PostgreSQL and recovery image findings. | G68 and G76 still have release or institutional conditions |
 | 24 | Verify institution-approved recovery targets and complete the witnessed production pilot. Requires Phase 25 and final Phase 23 release evidence. | G65, G74 |
 | 25 | [Role dashboards](dashboards.md) for all eleven roles. G54 and dashboard G72 verified against real APIs with scoped PostgreSQL fixtures and three browser widths. | — |
 
@@ -31,4 +31,4 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 
 Use synthetic fixtures to prove edge cases and objective priority. Use PostgreSQL integration tests for permission boundaries, transactional behavior and historical evidence, and Playwright for real authorized Persian journeys. Keep mocked UI tests for deterministic error states and use live-backed checks for acceptance. Record observed outcomes and unresolved decisions in development progress.
 
-**Next phase** · Phase 23 release verification. Phase 24 follows when its prerequisites are satisfied.
+**Next gate** · Resolve the remaining Phase 23 image findings and repeat release verification before Phase 24.
