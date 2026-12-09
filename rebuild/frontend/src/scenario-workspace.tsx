@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { zoned, number, LocalizedError, publicError } from "./locale";
+import PersianInstant, { readUtcInstant } from "./persian-instant";
 
 type Placement = { occurrence_id: string; space_id: string; starts_at: string };
 type Issue = { explanation_fa: string };
@@ -54,12 +56,6 @@ type Scenario = {
 };
 
 const uuid = "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
-const numeric = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 });
-const dates = new Intl.DateTimeFormat("fa-IR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
 const kinds = {
   none: "بدون تغییر مستقیم",
   roomClosure: "بستن اتاق",
@@ -82,26 +78,36 @@ const inputs: Record<Kind, [string, string, string]> = {
   section: ["شناسهٔ گروه درسی", "", ""],
 };
 
+function closurePeriod(values: FormData) {
+  const starts_at = readUtcInstant(values, "starts");
+  const ends_at = readUtcInstant(values, "ends");
+  if (!starts_at || !ends_at || starts_at >= ends_at)
+    throw new LocalizedError("پایان بازه باید بعد از شروع آن باشد.");
+  return { starts_at, ends_at };
+}
+
 function changes(kind: Kind, values: FormData) {
   const id = String(values.get("entry") ?? "");
   const other = String(values.get("other") ?? "");
   const third = String(values.get("third") ?? "");
-  const period = {
-    starts_at: `${String(values.get("starts"))}:00Z`,
-    ends_at: `${String(values.get("ends"))}:00Z`,
-  };
   switch (kind) {
     case "roomClosure":
     case "resourceClosure":
       return {
         closures: [
-          { facility_id: id, periods: [{ ...period, kind: "closed" }] },
+          {
+            facility_id: id,
+            periods: [{ ...closurePeriod(values), kind: "closed" }],
+          },
         ],
       };
     case "absence":
       return {
         availability: [
-          { instructor_id: id, periods: [{ ...period, kind: "unavailable" }] },
+          {
+            instructor_id: id,
+            periods: [{ ...closurePeriod(values), kind: "unavailable" }],
+          },
         ],
       };
     case "teacher":
@@ -139,7 +145,7 @@ async function read<T>(response: Response): Promise<T> {
       scenario_requires_valid_complete_base:
         "نسخهٔ پایه باید معتبر و کامل باشد.",
     };
-    throw new Error(
+    throw new LocalizedError(
       messages[body.code ?? ""] ??
         "درخواست انجام نشد. شناسه‌ها و ورودی را بررسی کنید.",
     );
@@ -161,8 +167,8 @@ function Agenda({
       <ol>
         {placements?.map((row) => (
           <li key={row.occurrence_id}>
-            {dates.format(new Date(row.starts_at))} · جلسه{" "}
-            <bdi>{row.occurrence_id}</bdi> · اتاق <bdi>{row.space_id}</bdi>
+            {zoned(row.starts_at)} · جلسه <bdi>{row.occurrence_id}</bdi> · اتاق{" "}
+            <bdi>{row.space_id}</bdi>
           </li>
         ))}
       </ol>
@@ -191,25 +197,25 @@ function ComparisonView({
       )}
       <p>
         جلسات شروع‌شدهٔ حفظ‌شده در زمان بررسی{" "}
-        {numeric.format(evidence.preserved_elapsed.length)}
+        {number(evidence.preserved_elapsed.length)}
       </p>
       {report.base_required_minutes !== undefined && (
         <p>
-          دقایق الزامی پایه {numeric.format(report.base_required_minutes)} ·
-          سناریو {numeric.format(report.scenario_required_minutes ?? 0)}
+          دقایق الزامی پایه {number(report.base_required_minutes)} · سناریو{" "}
+          {number(report.scenario_required_minutes ?? 0)}
         </p>
       )}
       <p>
         امتیاز تطابق پایه{" "}
         {report.base_match_score?.overall != null
-          ? numeric.format(Number(report.base_match_score.overall))
+          ? number(Number(report.base_match_score.overall))
           : "ناموجود"}
         {" · "}سناریو{" "}
         {report.scenario_match_score?.overall != null
-          ? numeric.format(Number(report.scenario_match_score.overall))
+          ? number(Number(report.scenario_match_score.overall))
           : "ناموجود"}
         {report.match_score_delta !== undefined && (
-          <> · تغییر {numeric.format(Number(report.match_score_delta))}</>
+          <> · تغییر {number(Number(report.match_score_delta))}</>
         )}
       </p>
       <p>زمان نمایش برنامه‌ها به وقت هماهنگ جهانی است.</p>
@@ -222,7 +228,7 @@ function ComparisonView({
       ].map(([label, ids]) => (
         <details key={String(label)}>
           <summary>
-            {label} · {numeric.format(ids?.length ?? 0)}
+            {label} · {number(ids?.length ?? 0)}
           </summary>
           <ul>
             {Array.isArray(ids) &&
@@ -305,9 +311,9 @@ function ComparisonView({
                 : "دامنهٔ گسترش‌یافته"}{" "}
               · <bdi>{row.native_status}</bdi> ·{" "}
               <bdi>{row.model_digest ?? "—"}</bdi>
-              {row.cost !== null && <> · هزینه {numeric.format(row.cost)}</>}
+              {row.cost !== null && <> · هزینه {number(row.cost)}</>}
               {row.lower_bound !== null && (
-                <> · کران پایین {numeric.format(row.lower_bound)}</>
+                <> · کران پایین {number(row.lower_bound)}</>
               )}
             </li>
           ))}
@@ -331,11 +337,7 @@ export default function ScenarioWorkspace() {
     try {
       await action();
     } catch (problem) {
-      setError(
-        problem instanceof Error
-          ? problem.message
-          : "ارتباط با سامانه برقرار نشد.",
-      );
+      setError(publicError(problem));
     } finally {
       setPending(false);
     }
@@ -388,7 +390,12 @@ export default function ScenarioWorkspace() {
   }
 
   return (
-    <main dir="rtl" className="academic-workspace diagnostic-refs">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      dir="rtl"
+      className="academic-workspace diagnostic-refs"
+    >
       <header>
         <h1>سناریو و ترمیم برنامه</h1>
         <a href="/admin">ورود و مدیریت داده‌ها</a>
@@ -461,14 +468,8 @@ export default function ScenarioWorkspace() {
         )}
         {["roomClosure", "resourceClosure", "absence"].includes(kind) && (
           <>
-            <label>
-              شروع بازه به وقت هماهنگ جهانی
-              <input required type="datetime-local" name="starts" />
-            </label>
-            <label>
-              پایان بازه به وقت هماهنگ جهانی
-              <input required type="datetime-local" name="ends" />
-            </label>
+            <PersianInstant name="starts" legend="شروع بازه" required />
+            <PersianInstant name="ends" legend="پایان بازه" required />
           </>
         )}
         <button disabled={pending}>ایجاد سناریو</button>
@@ -493,10 +494,7 @@ export default function ScenarioWorkspace() {
           <p>
             شناسهٔ سناریو <bdi>{scenario.id}</bdi>
           </p>
-          <p>
-            پایان نگهداری به وقت هماهنگ جهانی{" "}
-            {dates.format(new Date(scenario.expires_at))}
-          </p>
+          <p>پایان نگهداری به وقت هماهنگ جهانی {zoned(scenario.expires_at)}</p>
           {!scenario.evidence && (
             <button
               disabled={pending}

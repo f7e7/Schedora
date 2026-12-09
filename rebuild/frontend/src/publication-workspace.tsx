@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { zoned, number, LocalizedError, publicError } from "./locale";
 
 type Approval = { submission_id: string; revision_id: string };
 type Change = { occurrence_id: string };
@@ -47,17 +48,12 @@ const stages = [
   ["failed", "ناموفق"],
   ["excluded", "حذف‌شده به‌دلیل پایان دسترسی"],
 ] as const;
-const number = new Intl.NumberFormat("fa-IR");
-const date = new Intl.DateTimeFormat("fa-IR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
 
 async function request<T>(url: string, command?: object): Promise<T> {
   let init: RequestInit | undefined;
   if (command) {
     const session = await fetch("/api/v1/auth/session");
-    if (!session.ok) throw new Error("برای ادامه وارد سامانه شوید.");
+    if (!session.ok) throw new LocalizedError("برای ادامه وارد سامانه شوید.");
     const { csrf_token } = (await session.json()) as { csrf_token: string };
     init = {
       method: "POST",
@@ -71,7 +67,7 @@ async function request<T>(url: string, command?: object): Promise<T> {
   const response = await fetch(url, init);
   const data = (await response.json().catch(() => ({}))) as { code?: string };
   if (!response.ok)
-    throw new Error(reasons[data.code ?? ""] ?? "درخواست انجام نشد.");
+    throw new LocalizedError(reasons[data.code ?? ""] ?? "درخواست انجام نشد.");
   return data as T;
 }
 
@@ -110,9 +106,7 @@ export default function PublicationWorkspace() {
       await action();
     } catch (problem) {
       setReady(false);
-      setError(
-        problem instanceof Error ? problem.message : "درخواست انجام نشد.",
-      );
+      setError(publicError(problem));
     } finally {
       setPending(false);
     }
@@ -155,13 +149,18 @@ export default function PublicationWorkspace() {
         },
       );
       setMessage(
-        `اصلاحیه برای ${number.format(amendment.affected.length)} جلسه ثبت شد. آن را از گردش‌کار بررسی به ریاست ارسال کنید.`,
+        `اصلاحیه برای ${number(amendment.affected.length)} جلسه ثبت شد. آن را از گردش‌کار بررسی به ریاست ارسال کنید.`,
       );
     });
   }
 
   return (
-    <main dir="rtl" className="academic-workspace diagnostic-refs">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      dir="rtl"
+      className="academic-workspace diagnostic-refs"
+    >
       <header>
         <h1>انتشار برنامهٔ نیم‌سال</h1>
         <a href="/scheduling/governance">انتخاب و بررسی برنامه</a>
@@ -237,8 +236,7 @@ export default function PublicationWorkspace() {
             {history.history.map((item) => (
               <li key={item.id}>
                 {item.id === history.active_id ? "فعال" : "جایگزین‌شده"} ·{" "}
-                {date.format(new Date(item.created_at))} · نسخهٔ{" "}
-                <bdi>{item.revision_id}</bdi>
+                {zoned(item.created_at)} · نسخهٔ <bdi>{item.revision_id}</bdi>
                 <button
                   disabled={pending}
                   onClick={() =>
@@ -275,9 +273,8 @@ export default function PublicationWorkspace() {
               <ul>
                 {detail.placements.map((row) => (
                   <li key={row.occurrence_id}>
-                    <bdi>{row.occurrence_id}</bdi> ·{" "}
-                    {date.format(new Date(row.starts_at))} · اتاق{" "}
-                    <bdi>{row.space_id}</bdi>
+                    <bdi>{row.occurrence_id}</bdi> · {zoned(row.starts_at)} ·
+                    اتاق <bdi>{row.space_id}</bdi>
                   </li>
                 ))}
               </ul>
@@ -346,8 +343,7 @@ export default function PublicationWorkspace() {
             <ul>
               {notices.map((notice) => (
                 <li key={notice.id}>
-                  {notice.message_fa} ·{" "}
-                  {date.format(new Date(notice.delivered_at))}
+                  {notice.message_fa} · {zoned(notice.delivered_at)}
                 </li>
               ))}
             </ul>
@@ -358,7 +354,7 @@ export default function PublicationWorkspace() {
           <ul>
             {stages.map(([id, label]) => (
               <li key={id}>
-                {label} {number.format(status[id] ?? 0)}
+                {label} {number(status[id] ?? 0)}
               </li>
             ))}
           </ul>

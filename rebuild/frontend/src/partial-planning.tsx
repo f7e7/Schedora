@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { zoned, number } from "./locale";
 
 type Minutes = {
   record_id: string;
@@ -44,12 +45,6 @@ type Job = {
 };
 
 const uuid = "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
-const number = new Intl.NumberFormat("fa-IR");
-const utc = new Intl.DateTimeFormat("fa-IR", {
-  dateStyle: "medium",
-  timeStyle: "medium",
-  timeZone: "UTC",
-});
 const outcomes: Record<string, string> = {
   OPTIMAL: "بیشترین پوشش زمانی در مدل این اجرا اثبات شد.",
   FEASIBLE: "یک برنامهٔ معتبر برای جلسات جایگذاری‌شده پیدا شد.",
@@ -69,8 +64,8 @@ function MinuteList({ title, rows }: { title: string; rows: Minutes[] }) {
       <ul>
         {rows.map((row) => (
           <li key={row.record_id}>
-            <bdi>{row.record_id}</bdi> · {number.format(row.remaining_minutes)}{" "}
-            دقیقه باقی‌مانده از {number.format(row.required_minutes)} دقیقه
+            <bdi>{row.record_id}</bdi> · {number(row.remaining_minutes)} دقیقه
+            باقی‌مانده از {number(row.required_minutes)} دقیقه
           </li>
         ))}
       </ul>
@@ -146,7 +141,7 @@ export default function PartialPlanning() {
   const result = job?.result;
   const plan = result?.partial_plan;
   return (
-    <main dir="rtl">
+    <main id="main-content" tabIndex={-1} dir="rtl">
       <header>
         <h1>فضای برنامه‌ریزی جزئی</h1>
         <p>
@@ -224,14 +219,14 @@ export default function PartialPlanning() {
             {result?.validation && (
               <p>
                 نسخهٔ اعتبارسنج مستقل{" "}
-                {number.format(result.validation.validator_version)} ·{" "}
+                {number(result.validation.validator_version)} ·{" "}
                 {result.validation.valid ? "قیود سخت برقرارند" : "نقض قیود سخت"}
               </p>
             )}
             {plan &&
               Object.entries(plan.policy_versions).map(([id, version]) => (
                 <p key={id}>
-                  سیاست <bdi>{id}</bdi> · نسخهٔ {number.format(version)}
+                  سیاست <bdi>{id}</bdi> · نسخهٔ {number(version)}
                 </p>
               ))}
           </details>
@@ -241,7 +236,7 @@ export default function PartialPlanning() {
         <>
           <section>
             <h2>دقایق تماس باقی‌مانده</h2>
-            <p>{number.format(plan.remaining_minutes)} دقیقه</p>
+            <p>{number(plan.remaining_minutes)} دقیقه</p>
             <MinuteList title="به تفکیک مؤلفه" rows={plan.by_component} />
             <MinuteList title="به تفکیک درس" rows={plan.by_course} />
           </section>
@@ -252,10 +247,8 @@ export default function PartialPlanning() {
             <ul>
               {plan.placements.map((row) => (
                 <li key={row.occurrence_id}>
-                  <bdi>{row.occurrence_id}</bdi> ·{" "}
-                  {utc.format(new Date(row.starts_at))} تا{" "}
-                  {utc.format(new Date(row.ends_at))} · اتاق{" "}
-                  <bdi>{row.space_id}</bdi>
+                  <bdi>{row.occurrence_id}</bdi> · {zoned(row.starts_at)} تا{" "}
+                  {zoned(row.ends_at)} · اتاق <bdi>{row.space_id}</bdi>
                 </li>
               ))}
             </ul>
@@ -269,8 +262,7 @@ export default function PartialPlanning() {
               {plan.unplaced.map((row) => (
                 <li key={row.occurrence_id}>
                   <bdi>{row.occurrence_id}</bdi> ·{" "}
-                  {number.format(row.required_minutes)} دقیقه ·{" "}
-                  {row.explanation_fa}
+                  {number(row.required_minutes)} دقیقه · {row.explanation_fa}
                   {row.constraint_ids && row.constraint_ids.length > 0 && (
                     <p>
                       شواهد محدودیت <bdi>{row.constraint_ids.join(", ")}</bdi>

@@ -1,4 +1,13 @@
 import { useState } from "react";
+import {
+  academicDate,
+  localizedTerm,
+  zoned,
+  number,
+  LocalizedError,
+  publicError,
+  utcOffset,
+} from "./locale";
 
 type Value =
   string | number | boolean | null | Value[] | { [key: string]: Value };
@@ -46,6 +55,8 @@ const labels: Record<string, string> = {
   component_kind: "نوع جلسه",
   starts_at: "شروع",
   ends_at: "پایان",
+  academic_date: "تاریخ آموزشی",
+  campus_timezone: "منطقهٔ زمانی پردیس",
   minutes: "دقیقه",
   visible_meetings: "تعداد جلسات قابل مشاهده",
   visible_contact_minutes: "دقیقه‌های آموزشی قابل مشاهده",
@@ -88,11 +99,6 @@ const labels: Record<string, string> = {
   code: "کد",
   occurrences: "جلسات",
 };
-const number = new Intl.NumberFormat("fa-IR");
-const time = new Intl.DateTimeFormat("fa-IR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
 const messages: Record<string, string> = {
   not_found: "گزارش یافت نشد یا دسترسی لازم را ندارید.",
   report_calendar_kind: "این گزارش خروجی تقویم ندارد.",
@@ -101,15 +107,15 @@ const messages: Record<string, string> = {
   report_pdf_font_unavailable: "قلم لازم برای خروجی PDF در سرور در دسترس نیست.",
 };
 
-function show(key: string, value: Value): React.ReactNode {
+function show(key: string, value: Value, zone = "UTC"): React.ReactNode {
   if (value === null) return "ناموجود";
-  if (typeof value === "number") return number.format(value);
+  if (typeof value === "number") return number(value);
   if (typeof value === "boolean") return value ? "بله" : "خیر";
   if (Array.isArray(value))
     return value.length ? (
       <ul>
         {value.map((item, index) => (
-          <li key={index}>{show(key, item)}</li>
+          <li key={index}>{show(key, item, zone)}</li>
         ))}
       </ul>
     ) : (
@@ -120,21 +126,50 @@ function show(key: string, value: Value): React.ReactNode {
       <dl>
         {Object.entries(value).map(([field, item]) => (
           <div key={field}>
-            <dt>{labels[field] ?? field}</dt>
-            <dd>{show(field, item)}</dd>
+            <dt>{labels[field] ?? "جزئیات"}</dt>
+            <dd>{show(field, item, zone)}</dd>
           </div>
         ))}
       </dl>
     );
   if (["starts_at", "ends_at", "published_at"].includes(key))
-    return time.format(new Date(value));
+    return (
+      <>
+        <time dateTime={value}>{zoned(value, zone)}</time>{" "}
+        <bdi>{utcOffset(value, zone)}</bdi>
+      </>
+    );
+  if (key === "academic_date")
+    return <time dateTime={value}>{academicDate(value)}</time>;
+  if (
+    [
+      "component_kind",
+      "dimension",
+      "score_status",
+      "source_job_outcome",
+      "native_status",
+    ].includes(key)
+  )
+    return localizedTerm(value);
+  if (
+    ["overall", "normalized", "allocated_credits"].includes(key) &&
+    Number.isFinite(Number(value))
+  )
+    return number(Number(value));
+  if (key === "code")
+    return (
+      <details>
+        <summary>کد تشخیصی</summary>
+        <bdi>{value}</bdi>
+      </details>
+    );
   return <bdi>{value}</bdi>;
 }
 
 async function ensure(response: Response) {
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { code?: string };
-    throw new Error(messages[body.code ?? ""] ?? "درخواست انجام نشد.");
+    throw new LocalizedError(messages[body.code ?? ""] ?? "درخواست انجام نشد.");
   }
   return response;
 }
@@ -157,9 +192,16 @@ export default function ReportWorkspace() {
   const personal = kind === "student" || kind === "instructor";
   const timetable = personal || targets.includes(kind);
   const scoped = Boolean(university && semester);
-  const columns = report
-    ? Array.from(new Set(report.rows.flatMap(Object.keys)))
-    : [];
+  const keys = new Set(report?.rows.flatMap(Object.keys) ?? []);
+  const primary = [
+    "course",
+    "academic_date",
+    "starts_at",
+    "ends_at",
+    "room",
+    "section",
+  ];
+  const columns = [...primary.filter((key) => keys.delete(key)), ...keys];
 
   function reset() {
     setVersions(undefined);
@@ -175,9 +217,7 @@ export default function ReportWorkspace() {
     try {
       await action();
     } catch (problem) {
-      setError(
-        problem instanceof Error ? problem.message : "درخواست انجام نشد.",
-      );
+      setError(publicError(problem));
     } finally {
       setPending(false);
     }
@@ -226,6 +266,8 @@ export default function ReportWorkspace() {
 
   return (
     <main
+      id="main-content"
+      tabIndex={-1}
       dir="rtl"
       className="academic-workspace diagnostic-refs report-workspace"
     >
@@ -276,7 +318,9 @@ export default function ReportWorkspace() {
         <button disabled={!scoped} onClick={() => void run(loadVersions)}>
           دریافت نسخه‌ها
         </button>
-        {versions?.length === 0 && <p>نسخهٔ مجازی در دسترس نیست.</p>}
+        {versions?.length === 0 && (
+          <p>هیچ نسخه‌ای در محدودهٔ دسترسی شما وجود ندارد.</p>
+        )}
         {Boolean(versions?.length) && (
           <>
             <label htmlFor="report-version">نسخهٔ انتشار</label>
@@ -291,8 +335,7 @@ export default function ReportWorkspace() {
               {versions?.map((row) => (
                 <option key={row.revision_id} value={row.revision_id}>
                   {row.active ? "انتشار فعال" : "انتشار پیشین"} ·{" "}
-                  {time.format(new Date(row.published_at))} ·{" "}
-                  {row.revision_id.slice(0, 8)}
+                  {zoned(row.published_at)} · {row.revision_id.slice(0, 8)}
                 </option>
               ))}
             </select>
@@ -320,18 +363,24 @@ export default function ReportWorkspace() {
       {report && (
         <section>
           <h2>{kinds[kind]}</h2>
+          <p role="status">گزارش نسخهٔ انتخاب‌شده آماده است.</p>
           <p>
             نسخهٔ گزارش <bdi>{report.revision_id}</bdi>
           </p>
           {show("summary", report.summary)}
           {report.rows.length ? (
-            <div style={{ overflowX: "auto" }}>
+            <div
+              className="table-region"
+              tabIndex={0}
+              role="region"
+              aria-label="جدول گزارش"
+            >
               <table>
                 <thead>
                   <tr>
                     {columns.map((key) => (
                       <th scope="col" key={key}>
-                        {labels[key] ?? key}
+                        {labels[key] ?? "جزئیات"}
                       </th>
                     ))}
                   </tr>
@@ -340,7 +389,13 @@ export default function ReportWorkspace() {
                   {report.rows.map((row, index) => (
                     <tr key={index}>
                       {columns.map((key) => (
-                        <td key={key}>{show(key, row[key] ?? null)}</td>
+                        <td key={key}>
+                          {show(
+                            key,
+                            row[key] ?? null,
+                            String(row.campus_timezone ?? "UTC"),
+                          )}
+                        </td>
                       ))}
                     </tr>
                   ))}

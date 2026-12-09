@@ -10,10 +10,12 @@ import PublicationWorkspace from "./publication-workspace";
 import ReportWorkspace from "./report-workspace";
 import ScenarioWorkspace from "./scenario-workspace";
 import TimetableEditor from "./timetable-editor";
+import { localizeNativeValidation } from "./locale";
 import "./style.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing application root");
+localizeNativeValidation();
 
 const pages: Record<string, React.ReactNode> = {
   "/admin": <Admin />,
@@ -27,5 +29,10 @@ const pages: Record<string, React.ReactNode> = {
 };
 
 createRoot(root).render(
-  <StrictMode>{pages[window.location.pathname] ?? <App />}</StrictMode>,
+  <StrictMode>
+    <a className="skip-link" href="#main-content">
+      رفتن به محتوای اصلی
+    </a>
+    {pages[window.location.pathname] ?? <App />}
+  </StrictMode>,
 );

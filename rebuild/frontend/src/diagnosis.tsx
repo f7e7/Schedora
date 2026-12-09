@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { localizedTerm } from "./locale";
 
 const sections = [
   ["proven_conflicting_evidence", "تعارض‌های اثبات‌شده"],
@@ -82,7 +83,7 @@ export default function DiagnosisPage() {
   }
 
   return (
-    <main dir="rtl">
+    <main id="main-content" tabIndex={-1} dir="rtl">
       <header>
         <h1>تشخیص ناممکن‌بودن برنامه</h1>
         <p>
@@ -142,7 +143,9 @@ export default function DiagnosisPage() {
               <dt>هش مدل و وضعیت اصلی حل‌گر</dt>
               <dd>
                 <bdi>{report.model_digest ?? "—"}</bdi> /{" "}
-                <bdi>{report.original_native_status ?? "—"}</bdi>
+                {report.original_native_status
+                  ? localizedTerm(report.original_native_status)
+                  : "—"}
               </dd>
               <dt>نسخه حل‌گر</dt>
               <dd>

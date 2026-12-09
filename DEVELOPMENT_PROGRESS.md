@@ -1,5 +1,13 @@
 # Schedora development progress
 
+## Rebuild Phase 21 — Persian accessibility, localization and responsive UX
+
+- **Status and scope** — Closes G61 and G69–G72 for current implemented flows. Persian locale, civil calendar display, geographic instant formatting and accessible report presentation reuse canonical academic values.
+- **Modules** — Shared locale helpers and Persian editor controls, localized API and field errors, keyboard navigation and archive dialog, RTL report presentation, PDF shaping and embedded font, XLSX print sheet, and live Playwright acceptance fixture.
+- **Verification** — 117 Pytest cases including 45 PostgreSQL integrations, 7 Vitest cases and 25 Playwright cases passed. The four targeted export and publishing tests also passed following the final spreadsheet rendering adjustment. The real API journey ran at desktop, tablet and mobile widths and reported zero axe violations in its three audited states at each width. It asserted canonical draft submission, validator rejection of an out-of-term edit, a localized field error, visible keyboard focus and a readable report table. Both pages of the synthetic report PDF and XLSX print preview were rendered and reviewed. Ruff, mypy, ESLint, Prettier, TypeScript, Vite build, Compose readiness and Alembic drift checks passed.
+- **Acceptance and limits** — Persian date-only conversion and DST boundaries are tested. Published timetable and calendar displays use campus zones, while operational controls explicitly use UTC. Manual assistive-technology trials, additional browser/OS combinations, PDF/UA structure and the Phase 25 dashboards remain outside the tested scope.
+- **Git** — Find the commit with `git log -1 --format=%H --grep="^feat(phase-21): complete Persian accessibility and responsive UX$"`. Compare that hash with `git ls-remote origin refs/heads/codex/schedora-rebuild`.
+
 ## Rebuild Phase 20 — Personal portals, reports and external integration
 
 - **Status and scope** — G55 and G57–G60 implemented. G61 delivers XLSX, PDF, CSV, JSON and calendar exports. Persian typography and final RTL presentation remain Phase 21.

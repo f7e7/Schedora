@@ -4,7 +4,7 @@ test("renders the Persian RTL shell and reaches PostgreSQL readiness through the
   page,
 }) => {
   await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("lang", "fa");
+  await expect(page.locator("html")).toHaveAttribute("lang", "fa-IR");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(
     page.getByRole("heading", { name: "سامانه زمان‌بندی دانشگاه" }),

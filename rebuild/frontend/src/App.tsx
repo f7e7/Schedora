@@ -34,32 +34,40 @@ export default function App() {
   }, [attempt]);
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1}>
       <header>
         <span className="brand" lang="en" dir="ltr">
           Schedora
         </span>
         <h1>سامانه زمان‌بندی دانشگاه</h1>
-        <p>
-          <a href="/admin">مدیریت داده‌ها</a>
-        </p>
-        <p>
-          <a href="/scheduling/diagnosis">تشخیص ناممکن‌بودن برنامه</a>
-        </p>
-        <p>
-          <a href="/scheduling/partial-planning">برنامه‌ریزی جزئی</a>
-        </p>
-        <p>
-          <a href="/scheduling/editor">ویرایش برنامهٔ درسی</a>
-        </p>
-        <p>
-          <a href="/scheduling/scenarios">سناریو و ترمیم برنامه</a>
-        </p>
-        <p>
-          <a href="/scheduling/governance">انتخاب و بررسی برنامهٔ دانشگاه</a>
-          <a href="/scheduling/publication">انتشار برنامه و اعلان‌ها</a>
-          <a href="/scheduling/reports">برنامهٔ درسی و گزارش‌ها</a>
-        </p>
+        <nav aria-label="راهبری اصلی">
+          <ul className="navigation">
+            <li>
+              <a href="/admin">مدیریت داده‌ها</a>
+            </li>
+            <li>
+              <a href="/scheduling/diagnosis">تشخیص ناممکن‌بودن برنامه</a>
+            </li>
+            <li>
+              <a href="/scheduling/partial-planning">برنامه‌ریزی جزئی</a>
+            </li>
+            <li>
+              <a href="/scheduling/editor">ویرایش برنامهٔ درسی</a>
+            </li>
+            <li>
+              <a href="/scheduling/scenarios">سناریو و ترمیم برنامه</a>
+            </li>
+            <li>
+              <a href="/scheduling/governance">انتخاب و بررسی برنامهٔ دانشگاه</a>
+            </li>
+            <li>
+              <a href="/scheduling/publication">انتشار برنامه و اعلان‌ها</a>
+            </li>
+            <li>
+              <a href="/scheduling/reports">برنامهٔ درسی و گزارش‌ها</a>
+            </li>
+          </ul>
+        </nav>
       </header>
       <section aria-labelledby="status-heading">
         <h2 id="status-heading">وضعیت سامانه</h2>

@@ -1,5 +1,13 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import CalendarPanel from "./calendar-panel";
+import {
+  canonicalDate,
+  latinDigits,
+  LocalizedError,
+  number,
+  persianInput,
+  publicError,
+} from "./locale";
 
 type FieldInfo = { type: string; required: boolean; reference: string | null };
 type Catalog = {
@@ -53,6 +61,35 @@ const calendarChoices: Record<string, Record<string, string>> = {
     once: "یک‌باره",
   },
   "session_exceptions.action": { cancel: "لغو", reschedule: "جابه‌جایی" },
+  "course_relationships.kind": {
+    prerequisite: "پیش‌نیاز",
+    corequisite: "هم‌نیاز",
+    equivalency: "هم‌ارزی",
+  },
+  "curriculum_courses.requirement_kind": {
+    required: "الزامی",
+    elective: "اختیاری",
+  },
+  "session_components.kind": {
+    theory: "نظری",
+    practical: "عملی",
+    laboratory: "آزمایشگاهی",
+    workshop: "کارگاهی",
+    hybrid: "ترکیبی",
+  },
+  "professor_qualifications.component_kind": {
+    theory: "نظری",
+    practical: "عملی",
+    laboratory: "آزمایشگاهی",
+    workshop: "کارگاهی",
+    hybrid: "ترکیبی",
+  },
+  "teaching_spaces.kind": {
+    classroom: "کلاس",
+    laboratory: "آزمایشگاه",
+    workshop: "کارگاه",
+  },
+  "student_subgroups.kind": { general: "عمومی", practical: "عملی" },
 };
 
 const labels: Record<string, string> = {
@@ -171,12 +208,16 @@ const messages: Record<string, string> = {
   empty_workbook: "فایل اکسل ردیف داده ندارد.",
   export_too_large: "تعداد رکوردها زیاد است. فیلترهای محدودتری انتخاب کنید.",
   invalid_export_filter: "این فیلتر برای خروجی معتبر نیست.",
+  validation_error: "ورودی‌های فرم را بررسی کنید.",
+  string_pattern_mismatch: "قالب مقدار واردشده معتبر نیست.",
+  greater_than_equal: "مقدار واردشده کمتر از حد مجاز است.",
+  session_required: "نشست پایان یافته است. دوباره وارد سامانه شوید.",
 };
 
 function message(code: string, field?: string | null) {
   const text =
     messages[code] ?? "عملیات انجام نشد. ورودی‌ها و دسترسی را بررسی کنید.";
-  return field ? `${labels[field] ?? field} · ${text}` : text;
+  return field && labels[field] ? `${labels[field]} · ${text}` : text;
 }
 
 async function responseFor(
@@ -185,8 +226,20 @@ async function responseFor(
 ): Promise<Response> {
   const response = await fetch(`/api/v1${path}`, options);
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(message(body.code, body.fields?.[0]?.location?.at(-1)));
+    const body = (await response.json().catch(() => ({}))) as {
+      code?: string;
+      fields?: { location?: string[]; code?: string }[];
+    };
+    const fields = Object.fromEntries(
+      (body.fields ?? []).flatMap((issue) => {
+        const field = issue.location?.at(-1);
+        return field ? [[field, message(issue.code ?? body.code ?? "")]] : [];
+      }),
+    );
+    throw new LocalizedError(
+      message(body.code ?? "", body.fields?.[0]?.location?.at(-1)),
+      fields,
+    );
   }
   return response;
 }
@@ -241,14 +294,14 @@ export default function Admin() {
       setTemplates(workbooks);
       setCsrf(result.csrf_token);
     } catch (failure) {
-      setError((failure as Error).message);
+      setError(publicError(failure));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1}>
       <header>
         <a href="/">خانه</a>
         <h1>مدیریت داده‌های دانشگاه</h1>
@@ -321,6 +374,9 @@ function Workspace({
   const [page, setPage] = useState(0);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [archive, setArchive] = useState<Entry>();
+  const confirmation = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<Preview>();
   const template = templates.find((item) => item.catalog === catalog?.key);
@@ -331,10 +387,16 @@ function Workspace({
     setBusy(true);
     setStatus("");
     setError("");
+    setFieldErrors({});
     try {
       await task();
     } catch (failure) {
-      setError((failure as Error).message);
+      setError(publicError(failure));
+      if (failure instanceof LocalizedError) {
+        setFieldErrors(failure.fields);
+        const field = Object.keys(failure.fields)[0];
+        if (field) document.getElementById(`catalog-${field}`)?.focus();
+      }
     } finally {
       setBusy(false);
     }
@@ -353,12 +415,23 @@ function Workspace({
   function save(event: FormEvent<HTMLFormElement>, selected: Catalog) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const values: Record<string, unknown> = {};
-    for (const [key, field] of Object.entries(selected.fields)) {
-      const value = String(form.get(key) ?? "").trim();
-      values[key] = value || (field.required ? "" : null);
-    }
     void perform(async () => {
+      const values: Record<string, unknown> = {};
+      for (const [key, field] of Object.entries(selected.fields)) {
+        const input = String(form.get(key) ?? "").trim();
+        let value = input;
+        if (input && field.type === "date") {
+          const date = canonicalDate(input);
+          if (!date) {
+            const text = "تاریخ شمسی معتبر را با قالب سال/ماه/روز وارد کنید.";
+            throw new LocalizedError(text, { [key]: text });
+          }
+          value = date;
+        } else if (["int", "Decimal", "time"].includes(field.type)) {
+          value = latinDigits(input).replaceAll("٫", ".");
+        }
+        values[key] = value || (field.required ? "" : null);
+      }
       await request(
         `${base}/catalogs/${selected.key}${entry ? `/${entry.id}` : ""}`,
         {
@@ -470,13 +543,15 @@ function Workspace({
               {records.map((item) => (
                 <li key={item.id}>
                   <button type="button" onClick={() => setEntry(item)}>
-                    {String(
-                      item.name ??
-                        item.title ??
-                        item.display_name ??
-                        item.code ??
-                        item.id,
-                    )}
+                    <bdi>
+                      {String(
+                        item.name ??
+                          item.title ??
+                          item.display_name ??
+                          item.code ??
+                          item.id,
+                      )}
+                    </bdi>
                   </button>
                   <code dir="ltr">{item.id}</code>
                 </li>
@@ -519,9 +594,14 @@ function Workspace({
                 );
                 return (
                   <label key={key}>
-                    {labels[key] ?? key}
+                    {labels[key] ?? "مقدار"}
                     {choices ? (
                       <select
+                        id={`catalog-${key}`}
+                        aria-invalid={Boolean(fieldErrors[key])}
+                        aria-describedby={
+                          fieldErrors[key] ? `catalog-error-${key}` : undefined
+                        }
                         name={key}
                         required={field.required}
                         disabled={catalog.read_only}
@@ -539,6 +619,11 @@ function Workspace({
                       </select>
                     ) : (
                       <input
+                        id={`catalog-${key}`}
+                        aria-invalid={Boolean(fieldErrors[key])}
+                        aria-describedby={
+                          fieldErrors[key] ? `catalog-error-${key}` : undefined
+                        }
                         name={key}
                         required={field.required}
                         readOnly={catalog.read_only}
@@ -547,19 +632,25 @@ function Workspace({
                             ? "ltr"
                             : "auto"
                         }
-                        type={
-                          field.type === "date" || field.type === "time"
-                            ? field.type
-                            : "text"
-                        }
+                        type={field.type === "time" ? field.type : "text"}
                         step={field.type === "time" ? 1 : undefined}
                         inputMode={
                           ["int", "Decimal"].includes(field.type)
                             ? "decimal"
                             : "text"
                         }
-                        defaultValue={value}
+                        placeholder={
+                          field.type === "date" ? "۱۴۰۴/۰۱/۰۱" : undefined
+                        }
+                        defaultValue={
+                          field.type === "date" ? persianInput(value) : value
+                        }
                       />
+                    )}
+                    {fieldErrors[key] && (
+                      <span className="field-error" id={`catalog-error-${key}`}>
+                        {fieldErrors[key]}
+                      </span>
                     )}
                   </label>
                 );
@@ -578,15 +669,8 @@ function Workspace({
                     type="button"
                     disabled={busy}
                     onClick={() => {
-                      if (!window.confirm("این رکورد بایگانی شود؟")) return;
-                      void perform(async () => {
-                        await request(
-                          `${base}/catalogs/${catalog.key}/${entry.id}?revision=${entry.revision}`,
-                          { method: "DELETE", headers },
-                        );
-                        await load(catalog, page);
-                        setStatus("رکورد بایگانی شد.");
-                      });
+                      setArchive(entry);
+                      confirmation.current?.showModal();
                     }}
                   >
                     بایگانی
@@ -628,7 +712,8 @@ function Workspace({
                 <ul role="alert">
                   {preview.issues.map((issue) => (
                     <li key={issue.row}>
-                      ردیف {issue.row} · {message(issue.code, issue.field)}
+                      ردیف {number(issue.row)} ·{" "}
+                      {message(issue.code, issue.field)}
                     </li>
                   ))}
                 </ul>
@@ -647,10 +732,14 @@ function Workspace({
                 >
                   {preview.rows.map((row) => (
                     <li key={row.row}>
-                      ردیف {row.row} · {row.valid ? "معتبر" : "نامعتبر"} ·{" "}
-                      {Object.entries(row.values)
-                        .map(([key, value]) => `${labels[key] ?? key} ${value}`)
-                        .join("، ")}
+                      ردیف {number(row.row)} · {row.valid ? "معتبر" : "نامعتبر"}{" "}
+                      ·{" "}
+                      {Object.entries(row.values).map(([key, value]) => (
+                        <span key={key}>
+                          {" "}
+                          · {labels[key] ?? "مقدار"} <bdi>{value}</bdi>
+                        </span>
+                      ))}
                     </li>
                   ))}
                 </ul>
@@ -670,7 +759,7 @@ function Workspace({
                       {Object.entries(command.values ?? {})
                         .map(
                           ([key, value]) =>
-                            `${labels[key] ?? key} ${String(value)}`,
+                            `${labels[key] ?? "مقدار"} ${String(value)}`,
                         )
                         .join("، ")}
                       {command.id && <code dir="ltr">{command.id}</code>}
@@ -704,14 +793,14 @@ function Workspace({
                       setPreview(result);
                       if (result.status === "committed") {
                         await load(catalog);
-                        setStatus(`${result.applied} رکورد ثبت شد.`);
+                        setStatus(`${number(result.applied)} رکورد ثبت شد.`);
                       } else {
                         setStatus("هیچ رکوردی ثبت نشد.");
                       }
                     })
                   }
                 >
-                  تأیید و ثبت {preview.count} رکورد
+                  تأیید و ثبت {number(preview.count ?? 0)} رکورد
                 </button>
               )}
             </section>
@@ -725,7 +814,7 @@ function Workspace({
               >
                 {Object.keys(template.filters).map((field) => (
                   <label key={field}>
-                    {labels[field] ?? field}
+                    {labels[field] ?? "مقدار فیلتر"}
                     <input name={field} dir="ltr" />
                   </label>
                 ))}
@@ -735,6 +824,44 @@ function Workspace({
           )}
         </>
       )}
+      <dialog
+        ref={confirmation}
+        aria-labelledby="archive-title"
+        onClose={() => setArchive(undefined)}
+      >
+        <h2 id="archive-title">بایگانی رکورد</h2>
+        <p>این رکورد بایگانی شود؟</p>
+        <div className="record-actions">
+          <button
+            type="button"
+            autoFocus
+            onClick={() => confirmation.current?.close()}
+          >
+            انصراف
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (!archive || !catalog) return;
+              confirmation.current?.close();
+              void perform(async () => {
+                await request(
+                  `${base}/catalogs/${catalog.key}/${archive.id}?revision=${archive.revision}`,
+                  {
+                    method: "DELETE",
+                    headers,
+                  },
+                );
+                await load(catalog, page);
+                setStatus("رکورد بایگانی شد.");
+              });
+            }}
+          >
+            تأیید بایگانی
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }

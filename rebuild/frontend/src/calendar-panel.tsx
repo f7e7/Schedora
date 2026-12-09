@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { academicDate, duration, number, utcOffset, zoned } from "./locale";
 
 type Issue = {
   code: string;
@@ -69,15 +70,6 @@ export default function CalendarPanel({
   const [plan, setPlan] = useState<Plan>();
   const [totals, setTotals] = useState<Totals>();
   const [generated, setGenerated] = useState(false);
-  const formatter = plan
-    ? new Intl.DateTimeFormat("fa-IR", {
-        timeZone: plan.timezone,
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-      })
-    : undefined;
-
   function showIssues(issues: Issue[]) {
     return issues.map((issue, index) => (
       <li key={index}>
@@ -85,7 +77,10 @@ export default function CalendarPanel({
         {issue.source_date && (
           <>
             {" "}
-            · <span dir="ltr">{issue.source_date}</span>
+            ·{" "}
+            <time dateTime={issue.source_date}>
+              {academicDate(issue.source_date)}
+            </time>
           </>
         )}
         {issue.session_id && (
@@ -134,22 +129,31 @@ export default function CalendarPanel({
               <ul>
                 {plan.coverage.map((row) => (
                   <li key={row.component_id}>
-                    لازم {row.required_minutes} · تولیدشده{" "}
-                    {row.recurring_minutes} ·{" "}
+                    لازم {duration(row.required_minutes)} · تولیدشده{" "}
+                    {duration(row.recurring_minutes)} ·{" "}
                     <code dir="ltr">{row.component_id}</code>
                   </li>
                 ))}
               </ul>
             </>
           )}
-          <h3>جلسه‌های پیشنهادی · {plan.occurrences.length}</h3>
+          <h3>جلسه‌های پیشنهادی · {number(plan.occurrences.length)}</h3>
           <ul className="batch-review">
             {plan.occurrences.map((row) => (
               <li key={`${row.session_id}:${row.source_date}`}>
-                <span dir="ltr">{row.academic_date}</span> · از{" "}
-                {formatter?.format(new Date(row.starts_at))}
+                <time dateTime={row.academic_date}>
+                  {academicDate(row.academic_date)}
+                </time>{" "}
+                · از{" "}
+                <time dateTime={row.starts_at}>
+                  {zoned(row.starts_at, plan.timezone, true)}
+                </time>{" "}
+                <bdi>{utcOffset(row.starts_at, plan.timezone)}</bdi>
                 {" تا "}
-                {formatter?.format(new Date(row.ends_at))} ·{" "}
+                <time dateTime={row.ends_at}>
+                  {zoned(row.ends_at, plan.timezone, true)}
+                </time>{" "}
+                <bdi>{utcOffset(row.ends_at, plan.timezone)}</bdi> ·{" "}
                 <code dir="ltr">{row.component_id}</code>
               </li>
             ))}
@@ -177,8 +181,9 @@ export default function CalendarPanel({
       )}
       {totals && (
         <p role="status">
-          ایجاد {totals.created} · به‌روزرسانی {totals.updated} · بایگانی{" "}
-          {totals.archived} · بدون تغییر {totals.unchanged}
+          ایجاد {number(totals.created)} · به‌روزرسانی {number(totals.updated)}{" "}
+          · بایگانی {number(totals.archived)} · بدون تغییر{" "}
+          {number(totals.unchanged)}
         </p>
       )}
     </section>

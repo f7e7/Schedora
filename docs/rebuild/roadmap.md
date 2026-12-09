@@ -21,7 +21,7 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 | 18 | [Department selection and presidential review](governance.md). G26 and G46–G49 verified; G50 has immutable governance evidence. | — |
 | 19 | [Controlled publication, amendments and in-app notifications](publication.md). G36 and G50–G53 verified with synthetic policies. The university supplies its own approved publication policy and delegates the publisher grant. | — |
 | 20 | [Personal portals, scoped reports, integration accounts and selected-revision exports](reports-and-integrations.md). G55 and G57–G60 implemented. G61 has all functional formats. Dashboard work can reuse the same projections. | — |
-| 21 | Verify Persian-first critical flows, dates/numbers, mixed direction, RTL output and keyboard operation. Implement Persian rendering for files and calendar clients. | G61, G69, G70, G71 |
+| 21 | [Persian localization, RTL exports and accessibility](persian-accessibility.md). G61 and G69–G72 verified for implemented flows with real-API browser and export tests. | — |
 | 22 | Verify equivalent deployment profiles, observability and restore tooling. Run a synthetic restore drill before the institutional recovery gate. | G62, G66 |
 | 23 | Verify security across all data surfaces, approved workload and recovery metrics, least privilege and privacy controls. Add targeted multi-campus SaaS fixture on existing models. Include all Phase 25 workflows in the final test pass. | G01, G63, G68, G76 |
 | 24 | Verify institution-approved recovery targets and complete the witnessed production pilot. Requires Phase 25 and final Phase 23 release evidence. | G65, G74 |
@@ -31,4 +31,4 @@ Each phase needs separate authorization. A closure phase owns the remaining acce
 
 Use synthetic fixtures to prove edge cases and objective priority. Use PostgreSQL integration tests for permission boundaries, transactional behavior and historical evidence, and Playwright for real authorized Persian journeys. Keep mocked UI tests for deterministic error states and use live-backed checks for acceptance. Record observed outcomes and unresolved decisions in development progress.
 
-**Next phase** · Phase 21, Persian-first critical flows, accessibility, localization and RTL export presentation.
+**Next phase** · Phase 22, deployment parity, observability and restore tooling, subject to its dependencies.

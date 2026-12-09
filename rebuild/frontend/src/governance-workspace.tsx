@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { zoned, number, LocalizedError, publicError } from "./locale";
 
 type Placement = {
   occurrence_id: string;
@@ -73,12 +74,6 @@ type Submission = {
 };
 
 const uuid = "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
-const numeric = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 });
-const times = new Intl.DateTimeFormat("fa-IR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
 const stages: Record<string, string> = {
   submitted: "در انتظار تصمیم",
   approve: "تأیید شد",
@@ -111,7 +106,7 @@ const errors: Record<string, string> = {
 async function read<T>(response: Response): Promise<T> {
   const data = (await response.json().catch(() => ({}))) as { code?: string };
   if (!response.ok)
-    throw new Error(errors[data.code ?? ""] ?? "درخواست انجام نشد.");
+    throw new LocalizedError(errors[data.code ?? ""] ?? "درخواست انجام نشد.");
   return data as T;
 }
 
@@ -122,8 +117,7 @@ function Placements({ rows }: { rows: Placement[] }) {
       <ol>
         {rows.map((row) => (
           <li key={row.occurrence_id}>
-            <bdi>{row.occurrence_id}</bdi> ·{" "}
-            {times.format(new Date(row.starts_at))} · اتاق{" "}
+            <bdi>{row.occurrence_id}</bdi> · {zoned(row.starts_at)} · اتاق{" "}
             <bdi>{row.space_id}</bdi>
           </li>
         ))}
@@ -166,15 +160,13 @@ function CompositeDetails({ data }: { data: Composite }) {
       <ul>
         <li>
           گروه‌های بدون انتخاب{" "}
-          {numeric.format(data.coverage.missing_departments.length)}
+          {number(data.coverage.missing_departments.length)}
         </li>
         <li>
-          جلسات جاافتاده{" "}
-          {numeric.format(data.coverage.missing_occurrences.length)}
+          جلسات جاافتاده {number(data.coverage.missing_occurrences.length)}
         </li>
         <li>
-          جلسات تکراری{" "}
-          {numeric.format(data.coverage.duplicate_occurrences.length)}
+          جلسات تکراری {number(data.coverage.duplicate_occurrences.length)}
         </li>
       </ul>
       <p>
@@ -245,11 +237,7 @@ export default function GovernanceWorkspace() {
     try {
       await action();
     } catch (problem) {
-      setError(
-        problem instanceof Error
-          ? problem.message
-          : "ارتباط با سامانه برقرار نشد.",
-      );
+      setError(publicError(problem));
     } finally {
       setPending(false);
     }
@@ -323,7 +311,12 @@ export default function GovernanceWorkspace() {
   }
 
   return (
-    <main dir="rtl" className="academic-workspace diagnostic-refs">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      dir="rtl"
+      className="academic-workspace diagnostic-refs"
+    >
       <header>
         <h1>انتخاب و بررسی برنامهٔ دانشگاه</h1>
         <a href="/admin">ورود و مدیریت داده‌ها</a>
@@ -414,12 +407,12 @@ export default function GovernanceWorkspace() {
               <ul>
                 {view.alternatives.map((option) => (
                   <li key={option.id}>
-                    <h3>گزینهٔ {numeric.format(option.rank)}</h3>
+                    <h3>گزینهٔ {number(option.rank)}</h3>
                     <p>
                       امتیاز تطابق کل دانشگاه{" "}
                       {option.university_match_score == null
                         ? "ناموجود"
-                        : numeric.format(Number(option.university_match_score))}
+                        : number(Number(option.university_match_score))}
                     </p>
                     <Placements rows={option.placements} />
                     <Issues rows={option.conflicts} />
@@ -442,8 +435,7 @@ export default function GovernanceWorkspace() {
                   {view.department_workload.map((row) => (
                     <li key={row.instructor_id}>
                       <bdi>{row.instructor_id}</bdi> ·{" "}
-                      {numeric.format(Number(row.allocated_credits))} اعتبار بار
-                      تدریس
+                      {number(Number(row.allocated_credits))} اعتبار بار تدریس
                     </li>
                   ))}
                 </ul>
@@ -459,7 +451,7 @@ export default function GovernanceWorkspace() {
                     <option value="">انتخاب کنید</option>
                     {view.alternatives.map((item) => (
                       <option key={item.id} value={item.id}>
-                        گزینهٔ {numeric.format(item.rank)}
+                        گزینهٔ {number(item.rank)}
                       </option>
                     ))}
                   </select>
@@ -475,7 +467,7 @@ export default function GovernanceWorkspace() {
                 <ul>
                   {view.history.map((item) => (
                     <li key={item.version}>
-                      انتخاب {numeric.format(item.version)} ·{" "}
+                      انتخاب {number(item.version)} ·{" "}
                       <bdi>{item.revision_id}</bdi> · {item.reason}
                     </li>
                   ))}

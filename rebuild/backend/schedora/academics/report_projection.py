@@ -54,6 +54,7 @@ class Visit:
     section: str
     room: str
     room_capacity: int
+    timezone: str
     group_ids: frozenset[UUID]
     program_ids: frozenset[UUID]
 
@@ -82,6 +83,8 @@ class Visit:
             "section_id": str(self.section_id),
             "section": self.section,
             "room": self.room,
+            "academic_date": self.obligation.academic_date.isoformat(),
+            "campus_timezone": self.timezone,
             "component_kind": self.component.kind,
             "minutes": int(
                 (self.placement.ends_at - self.placement.starts_at).total_seconds() // 60
@@ -162,6 +165,7 @@ class Facts:
             str(section.get("code", section_id)),
             str(self.get("teaching_spaces", placement.space_id).get("code", placement.space_id)),
             self.capacities[placement.space_id],
+            str(self.get("academic_calendars", obligation.calendar_id).get("timezone", "UTC")),
             frozenset(groups),
             frozenset(programs),
         )

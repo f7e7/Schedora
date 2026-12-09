@@ -69,7 +69,7 @@ test("calendar generation submits the reviewed preview fingerprint", async ({
   await page.getByRole("button", { name: "پیش‌نمایش جلسه‌ها" }).click();
   await expect(page.getByText("Asia/Tehran")).toBeVisible();
   await page.getByRole("button", { name: "ثبت جلسه‌های تاریخ‌دار" }).click();
-  await expect(page.getByRole("status")).toContainText("ایجاد 1");
+  await expect(page.getByRole("status")).toContainText("ایجاد ۱");
 });
 
 test("the workbook preview shows valid and invalid rows and offers the error report", async ({
@@ -136,10 +136,10 @@ test("the workbook preview shows valid and invalid rows and offers the error rep
   });
   await page.getByRole("button", { name: "پیش‌نمایش" }).click();
   await expect(
-    page.getByText("ردیف 2 · معتبر", { exact: false }),
+    page.getByText("ردیف ۲ · معتبر", { exact: false }),
   ).toBeVisible();
   await expect(
-    page.getByText("ردیف 3 · نامعتبر", { exact: false }),
+    page.getByText("ردیف ۳ · نامعتبر", { exact: false }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "دریافت گزارش خطا" }),

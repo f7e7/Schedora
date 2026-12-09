@@ -59,7 +59,8 @@ button:disabled {
   cursor: wait;
 }
 
-button:focus-visible {
+button:focus-visible,
+:is(a, input, select, summary, textarea, [tabindex]):focus-visible {
   outline: 3px solid #174b84;
   outline-offset: 3px;
 }
@@ -67,6 +68,7 @@ button:focus-visible {
 .academic-workspace {
   display: grid;
   gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 form {
@@ -137,4 +139,92 @@ code,
 
 .report-workspace select {
   max-inline-size: 100%;
+}
+
+fieldset,
+form,
+section {
+  min-inline-size: 0;
+}
+
+a,
+bdi {
+  overflow-wrap: anywhere;
+}
+
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.15rem;
+  row-gap: 0.6rem;
+  padding-inline-start: 1.25rem;
+}
+
+.skip-link {
+  position: fixed;
+  inset-inline-start: 1rem;
+  inset-block-start: 1rem;
+  background: white;
+  color: #125764;
+  padding: 0.65rem 1rem;
+  z-index: 1;
+}
+
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+}
+
+.field-error {
+  color: #a12025;
+}
+
+:is(input, select)[aria-invalid="true"] {
+  border: 2px solid #a12025;
+}
+
+dialog {
+  max-inline-size: min(28rem, calc(100% - 3rem));
+  border: 1px solid #6b828e;
+  border-radius: 0.75rem;
+  color: inherit;
+}
+
+dialog::backdrop {
+  background: rgb(23 38 53 / 62%);
+}
+
+.table-region {
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+  padding-block-end: 0.5rem;
+}
+
+.table-region table {
+  min-inline-size: max-content;
+}
+
+.table-region :is(th, td, bdi) {
+  overflow-wrap: normal;
+}
+
+.table-region :is(th, td) {
+  min-inline-size: 4.5rem;
+  max-inline-size: 17rem;
+}
+
+.instant-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+:is(th, td) {
+  padding: 0.5rem;
+  border-block-end: 1px solid #c5d5da;
+  text-align: start;
+  vertical-align: top;
 }

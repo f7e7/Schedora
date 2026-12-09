@@ -26,6 +26,8 @@ jobs:
       - name: Backend checks
         working-directory: rebuild/backend
         run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-dejavu-core
           python -m pip install '.[dev]'
           ruff check .
           ruff format --check .
@@ -54,7 +56,11 @@ jobs:
         run: docker compose --env-file .env.example run --rm --no-deps -e SCHEDORA_RUN_ACADEMIC_INTEGRATION=1 migrate pytest -m integration
       - name: Persian browser smoke
         working-directory: rebuild/frontend
-        run: npm run test:e2e
+        run: |
+          fixture="$(mktemp)"
+          trap 'rm -f "$fixture"' EXIT
+          docker compose --env-file ../.env.example -f ../compose.yaml run --rm --no-deps +            -e SCHEDORA_SEED_BROWSER=1 migrate python tests/browser_fixture.py > "$fixture"
+          SCHEDORA_BROWSER_FIXTURE="$fixture" npm run test:e2e
       - name: Stack logs
         if: failure()
         working-directory: rebuild

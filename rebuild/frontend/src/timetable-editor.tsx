@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { zoned, LocalizedError, publicError } from "./locale";
+import PersianInstant, { readUtcInstant } from "./persian-instant";
 
 type Placement = {
   occurrence_id: string;
@@ -66,10 +68,6 @@ type Preview = {
 };
 
 const uuid = "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
-const localDate = new Intl.DateTimeFormat("fa-IR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
 const errors: Record<string, string> = {
   stale_draft_revision:
     "این نسخه قبلاً ویرایش شده است. نسخهٔ تازه را از تاریخچه باز کنید.",
@@ -87,7 +85,7 @@ const errors: Record<string, string> = {
 async function json<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { code?: string };
-    throw new Error(
+    throw new LocalizedError(
       errors[body.code ?? ""] ??
         "درخواست انجام نشد. ورودی‌ها و دسترسی را بررسی کنید.",
     );
@@ -134,11 +132,7 @@ export default function TimetableEditor() {
     try {
       await operation();
     } catch (problem) {
-      setError(
-        problem instanceof Error
-          ? problem.message
-          : "ارتباط با سامانه برقرار نشد.",
-      );
+      setError(publicError(problem));
     } finally {
       setPending(false);
     }
@@ -185,10 +179,10 @@ export default function TimetableEditor() {
     const button = (event.nativeEvent as SubmitEvent).submitter;
     const save = button instanceof HTMLButtonElement && button.value === "save";
     const form = new FormData(event.currentTarget);
-    const start = String(form.get("starts_at") ?? "");
     const room = String(form.get("room") ?? "");
     const snapshot = String(form.get("verification_snapshot_id") ?? "");
     void run(async () => {
+      const start = readUtcInstant(form, "starts_at");
       setPreview(undefined);
       const result = await post<Preview>(
         `${context}/revisions/${current.id}/draft${save ? "" : "/preview"}`,
@@ -201,9 +195,7 @@ export default function TimetableEditor() {
               ? [
                   {
                     occurrence_id: occurrence,
-                    ...(start
-                      ? { starts_at: new Date(start).toISOString() }
-                      : {}),
+                    ...(start ? { starts_at: start } : {}),
                     ...(room ? { space_id: room } : {}),
                   },
                 ]
@@ -259,7 +251,12 @@ export default function TimetableEditor() {
     (item) => item.occurrence_id === occurrence,
   );
   return (
-    <main dir="rtl" className="academic-workspace timetable-editor">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      dir="rtl"
+      className="academic-workspace timetable-editor"
+    >
       <header>
         <h1>ویرایش دستی برنامهٔ درسی</h1>
         <a href="/admin">ورود و مدیریت داده‌ها</a>
@@ -316,8 +313,7 @@ export default function TimetableEditor() {
                 <option value="">انتخاب جلسه</option>
                 {draft.placements.map((row) => (
                   <option key={row.occurrence_id} value={row.occurrence_id}>
-                    {localDate.format(new Date(row.starts_at))} ·{" "}
-                    {row.occurrence_id}
+                    {zoned(row.starts_at)} · {row.occurrence_id}
                   </option>
                 ))}
               </select>
@@ -340,10 +336,7 @@ export default function TimetableEditor() {
                   key={`${draft.id}-${occurrence}`}
                   onSubmit={(event) => propose(event, draft)}
                 >
-                  <label>
-                    زمان شروع جدید به وقت دستگاه
-                    <input type="datetime-local" name="starts_at" />
-                  </label>
+                  <PersianInstant name="starts_at" legend="زمان شروع جدید" />
                   <label>
                     شناسهٔ اتاق جدید
                     <input dir="ltr" pattern={uuid} name="room" />
@@ -372,8 +365,7 @@ export default function TimetableEditor() {
                     <ValidationSummary value={preview.validation} />
                     {after && (
                       <p>
-                        زمان پیشنهادی{" "}
-                        {localDate.format(new Date(after.starts_at))} · اتاق{" "}
+                        زمان پیشنهادی {zoned(after.starts_at)} · اتاق{" "}
                         <bdi>{after.space_id}</bdi>
                       </p>
                     )}
@@ -459,8 +451,7 @@ export default function TimetableEditor() {
               {draft.history.map((item) => (
                 <li key={item.after_revision_id}>
                   <p>
-                    {item.reason} ·{" "}
-                    {localDate.format(new Date(item.created_at))}
+                    {item.reason} · {zoned(item.created_at)}
                   </p>
                   <button
                     disabled={pending}
