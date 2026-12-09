@@ -329,3 +329,16 @@
     git merge-base --is-ancestor "$idle_fix" origin/main &&
     printf '%s\n' 'Push status: verified on origin/main'
   ```
+- **Next phase** — Phase 27, after explicit user approval, beginning with unified Persian navigation and mobile overflow acceptance as specified in the audit roadmap.
+
+## Phase 26 — Product reality audit
+
+- **Status** — Audit documentation completed. No product implementation started.
+- **Completed** — Inspected actual rebuild source, frontend routes, backend/domain and solver services, example files, past phase evidence, policies, dashboards, reports, operations and browser journeys. Created the 12 requested audit documents.
+- **Modified modules** — Audit documentation only, plus this progress entry. No application source, schema or migration files changed.
+- **Verification** — 74 backend unit tests passed, with 59 deselected and two read-only-cache warnings. Playwright reported 59 passed and two skipped. Live synthetic API probes returned 200 for dashboard, draft, solver job, governance submission and publication. Dashboard widths fit at 1440/820/390 px. Timetable editor scroll width was 559 px at 390 px. Original example SHA-256 comparison matched all 27 files. git diff --check passed.
+- **Acceptance status** — Audit evidence and roadmap documented. Product readiness is not established. Four traceability items remain institution-blocked. Historical Phase 23 release gate includes unresolved critical image findings. No institutional pilot occurred.
+- **Known limitations** — Browser app ran using cached image dependencies after the configured registry returned HTTP 403. Full integration suite and Phase 23 gate were not rerun. Browser CRUD/governance/editor specs often mock APIs. Mobile editor overflow remains.
+- **Remaining tasks** — Review, commit and push audit documentation to the dedicated rebuild branch.
+- **Commit hash and push status** — Verify the phase commit using git log and the remote ancestry check.
+- **Next phase** — Phase 27, after explicit user approval, beginning with unified Persian navigation and mobile overflow acceptance as specified in the audit roadmap.
